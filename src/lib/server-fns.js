@@ -45,7 +45,7 @@ export const listPublicMembers = createServerFn({ method: "GET" })
   });
 
 export const trackVisit = createServerFn({ method: "POST" })
-  .validator(z.object({ path: z.string().min(1).max(120) }))
+  .validator(z.object({ path: z.string().regex(/^\\/[^?#\\u0000-\\u001F]{0,119}$/) }))
   .handler(async ({ data }) => {
     if (!supabase) return { ok: false };
     const day = new Date().toISOString().slice(0, 10);
