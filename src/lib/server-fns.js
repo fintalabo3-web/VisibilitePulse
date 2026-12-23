@@ -44,20 +44,6 @@ export const listPublicMembers = createServerFn({ method: "GET" })
     return filtered.slice(0, 48);
   });
 
-export const trackVisit = createServerFn({ method: "POST" })
-  .validator(z.object({ path: z.string().regex(/^\/[^?#\u0000-\u001F]{0,119}$/) }))
-  .handler(async ({ data }) => {
-    if (!supabase) return { ok: false };
-    const day = new Date().toISOString().slice(0, 10);
-    const { error } = await supabase.from("page_view").insert({
-      path: data.path,
-      day,
-      count: 1,
-    });
-    if (error) throw error;
-    return { ok: true };
-  });
-
 export const toggleIdeaVote = createServerFn({ method: "POST" })
   .middleware([supabaseUserMiddleware])
   .validator(z.object({ ideaId: z.string().uuid() }))
