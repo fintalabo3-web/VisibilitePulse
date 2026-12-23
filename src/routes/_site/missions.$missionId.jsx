@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, CalendarClock, CheckCircle2, ExternalLink, Users } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,18 +34,17 @@ function MissionDetailPage() {
 
   const { data: mission, isLoading, isError } = useQuery({
     queryKey: ["mission", missionId],
-    queryFn: () => base44.entities.Mission.get(missionId),
+    queryFn: async () => { const { data, error } = await supabase.from("mission").select("*").eq("id", missionId).maybeSingle(); if (error) throw error; return data; },
     retry: false,
   });
 
   const { data: assignments } = useQuery({
     queryKey: ["my-assignment", missionId, user?.id],
     enabled: Boolean(user?.id),
-    queryFn: () =>
-      base44.entities.MissionAssignment.filter({ mission_id: missionId, created_by_id: user.id }, { limit: 1 }),
+    queryFn: async () => { const { data, error } = await supabase.from("mission_assignment").select("*").eq("mission_id", missionId).eq("created_by_id", user.id).maybeSingle(); if (error) throw error; return data; },
   });
 
-  const assignment = assignments?.items?.[0];
+  const assignment = assignments || null;
 
   const handleAccept = async () => {
     if (!isAuthenticated) return navigateToLogin();
