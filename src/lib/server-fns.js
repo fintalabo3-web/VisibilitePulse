@@ -27,30 +27,6 @@ async function notifyAdmins(base44, payload) {
   }
 }
 
-const publicProfile = (p) => ({
-  id: p.id,
-  user_id: p.created_by_id,
-  slug: p.slug,
-  display_name: p.display_name,
-  profile_type: p.profile_type,
-  company_name: p.company_name || "",
-  headline: p.headline || "",
-  bio: p.bio || "",
-  about: p.about || "",
-  avatar_url: p.avatar_url || "",
-  cover_url: p.cover_url || "",
-  country: p.show_location === false ? "" : p.country || "",
-  city: p.show_location === false ? "" : p.city || "",
-  activity_type: p.activity_type || "",
-  links: Array.isArray(p.links) ? p.links : [],
-  contact_email: p.show_email ? p.contact_email || "" : "",
-  accept_messages: p.accept_messages !== false,
-  verified: !!p.verified,
-  trust_points: p.trust_points || 0,
-  completed_missions: p.completed_missions || 0,
-  given_supports: p.given_supports || 0,
-});
-
 export const getPublicProfile = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().min(1).max(80) }))
   .handler(async ({ data }) => {
