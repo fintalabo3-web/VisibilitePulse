@@ -17,7 +17,7 @@ export function ForgotPasswordPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      await sendPasswordReset(email, window.location.origin + "/reset-password");
+      await sendPasswordReset(email, "https://visibilite.netlify.app/reset-password");
     } catch {
       // Keep the response generic so the page does not disclose whether an account exists.
     } finally {
