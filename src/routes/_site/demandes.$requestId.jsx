@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, CalendarClock, ExternalLink, MessageSquare, Users } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Image } from "@/components/ui/image";
@@ -30,7 +29,14 @@ function RequestDetailPage() {
 
   const { data: request, isLoading, isError } = useQuery({
     queryKey: ["request", requestId],
-    queryFn: async () => { const { data, error } = await supabase.from("public_support_requests").select("*").eq("id", requestId).maybeSingle(); if (error) throw error; return data; },
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("vp_public_support_requests", {
+        p_owner_id: null,
+        p_request_id: requestId,
+      });
+      if (error) throw error;
+      return data?.[0] || null;
+    },
     retry: false,
   });
 
