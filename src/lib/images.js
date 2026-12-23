@@ -1,0 +1,20 @@
+// Photographies hébergées sur les ressources de la plateforme (pas de liens de recherche).
+export const IMAGES = {
+  hero: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/e0a52ed84d19ada2edeea180827f53f4_generated_image.png",
+  howPublish: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/c93f37933c36a85af89db46432d61ac8_generated_image.png",
+  howParticipate: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/71906d79d745e8caad2d8a80a1527da9_generated_image.png",
+  howGrow: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/a8152f5b5280265f6d11c8e2a194adda_generated_image.png",
+  community: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/9b2bbbe5d7f77f1860e3d4922c0ce3eb_generated_image.png",
+  proHero: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/5a11a20be071cdc8c4f419d2ddba6177_generated_image.png",
+  proStrategy: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/cff0c80c1d645fee4a31d1427293e352_generated_image.png",
+  proAnalytics: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/02c30ee53219f11f8c8786cc2befa7d2_generated_image.png",
+  proMeeting: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/955c83c3374177e631ca6e165e7f447b_generated_image.png",
+  catSocial: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/8b7ecf27fc5dc88060d354621ee8ccdf_generated_image.png",
+  catYoutube: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/b9c50ed40180b9953370762083591f3e_generated_image.png",
+  catInstagram: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/02af16a70f66754bf7ad8578a2d0a92c_generated_image.png",
+  catTiktok: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/76e81eba32fe1654a43a65dc8ccda8ac_generated_image.png",
+  catApps: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/be276473ac374bfe2819acf98a3d09ed_generated_image.png",
+  catSites: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/300b1b75785e16f9c4ac7e54b4a7d4a9_generated_image.png",
+  catOther: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/59d52f3796cc283c5ebf4980f37fe5c9_generated_image.png",
+  globalConnect: "https://media.base44.com/images/public/6b2b9f7af4b372abc9e2629a/11c2a1133877ec7e9c8240b0910c3427_generated_image.png",
+};

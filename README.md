@@ -1,5 +1,5 @@
 # VisibilitePulse
 
-Migration indépendante de l’application VisibilitéPulse.
+Code source transféré depuis l’application Base44 d’origine pour migration indépendante vers Supabase et Netlify.
 
-Le code source est en cours de transfert et d’adaptation vers Supabase. L’application Base44 d’origine reste intacte pendant cette migration.
+La migration est en cours. L’application Base44 d’origine reste intacte jusqu’à validation complète.

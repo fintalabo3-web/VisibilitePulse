@@ -1,0 +1,38 @@
+{
+  "name": "PageView",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string"
+    },
+    "day": {
+      "type": "string"
+    },
+    "count": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "path",
+    "day"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
