@@ -72,6 +72,7 @@ function MemberProfilePage() {
   const activity = ACTIVITY_TYPES.find((a) => a.value === profile.activity_type)?.label;
   const score = Math.min(100, (profile.completed_missions || 0) * 10 + (profile.given_supports || 0) * 2);
   const isMe = user?.id === profile.user_id;
+  const profileLinks = Array.isArray(profile.links) ? profile.links : [];
 
   return (
     <div className="container-page py-10">
@@ -140,11 +141,11 @@ function MemberProfilePage() {
             <p className="mt-4 max-w-2xl whitespace-pre-line text-[14px] leading-[1.8] text-foreground/80">{profile.about}</p>
           )}
 
-          {profile.links.length > 0 && (
+          {profileLinks.length > 0 && (
             <div className="mt-6">
               <p className="eyebrow">Liens et projets</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {profile.links.map((link, index) => (
+                {profileLinks.map((link, index) => (
                   <a
                     key={`${link.url}-${index}`}
                     href={link.url}
