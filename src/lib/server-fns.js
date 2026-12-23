@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth-middleware";
 import { supabase } from "@/lib/supabase";
 
 const asArray = (result) => (Array.isArray(result) ? result : result?.items || []);
@@ -123,92 +122,36 @@ export const submitProof = createServerFn({ method: "POST" })
   });
 
 export const startConversation = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(
-    z.object({
-      targetUserId: z.string().min(1).max(60),
-      subject: z.string().max(140).optional(),
-    }),
-  )
-  .handler(async ({ data, context }) => {
-    const base44 = context.getBase44().asServiceRole;
-    const user = context.user;
-    if (data.targetUserId === user.id) throw new Error("Vous ne pouvez pas vous écrire à vous-même.");
-
-    const targetProfile = asArray(
-      await base44.entities.Profile.filter({ created_by_id: data.targetUserId }, { limit: 1 }),
-    )[0];
-    if (targetProfile && targetProfile.accept_messages === false) {
-      throw new Error("Ce membre n'accepte pas les messages pour le moment.");
-    }
-
-    const direct = asArray(
-      await base44.entities.Conversation.filter(
-        { user_a_id: user.id, user_b_id: data.targetUserId },
-        { limit: 1 },
-      ),
-    )[0];
-    const reverse = asArray(
-      await base44.entities.Conversation.filter(
-        { user_a_id: data.targetUserId, user_b_id: user.id },
-        { limit: 1 },
-      ),
-    )[0];
-    const existing = direct || reverse;
-    if (existing) return { conversationId: existing.id };
-
-    const mine = await myProfile(base44, user.id);
-    const conversation = await base44.entities.Conversation.create({
-      user_a_id: user.id,
-      user_b_id: data.targetUserId,
-      user_a_name: mine?.display_name || user.full_name || "Membre",
-      user_b_name: targetProfile?.display_name || "Membre",
-      subject: data.subject || "Prise de contact",
-      last_message: "",
-      last_message_at: new Date().toISOString(),
+  .validator(z.object({ targetUserId: z.string().uuid(), subject: z.string().max(140).optional() }))
+  .handler(async ({ data }) => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: result, error } = await supabase.rpc("vp_start_conversation", {
+      p_target_user_id: data.targetUserId, p_subject: data.subject || "Prise de contact",
     });
-
-    return { conversationId: conversation.id };
+    if (error) throw error;
+    return result;
   });
 
 export const sendMessage = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(z.object({ conversationId: z.string().min(1).max(60), body: z.string().min(1).max(3000) }))
-  .handler(async ({ data, context }) => {
-    const base44 = context.getBase44().asServiceRole;
-    const user = context.user;
-    const conversation = await base44.entities.Conversation.get(data.conversationId);
-    if (!conversation || ![conversation.user_a_id, conversation.user_b_id].includes(user.id)) {
-      throw new Error("Conversation introuvable.");
-    }
-
-    const profile = await myProfile(base44, user.id);
-    const name = profile?.display_name || user.full_name || "Membre";
-    const otherId = conversation.user_a_id === user.id ? conversation.user_b_id : conversation.user_a_id;
-
-    const message = await base44.entities.Message.create({
-      conversation_id: conversation.id,
-      user_a_id: conversation.user_a_id,
-      user_b_id: conversation.user_b_id,
-      sender_id: user.id,
-      sender_name: name,
-      body: data.body,
+  .validator(z.object({ conversationId: z.string().uuid(), body: z.string().min(1).max(3000) }))
+  .handler(async ({ data }) => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: result, error } = await supabase.rpc("vp_send_message", {
+      p_conversation_id: data.conversationId, p_body: data.body,
     });
+    if (error) throw error;
+    return result;
+  });
 
-    await base44.entities.Conversation.update(conversation.id, {
-      last_message: data.body.slice(0, 120),
-      last_message_at: new Date().toISOString(),
+export const markConversationRead = createServerFn({ method: "POST" })
+  .validator(z.object({ conversationId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: result, error } = await supabase.rpc("vp_mark_conversation_read", {
+      p_conversation_id: data.conversationId,
     });
-
-    await notify(base44, {
-      user_id: otherId,
-      type: "message",
-      title: "Nouveau message",
-      body: `${name} : ${data.body.slice(0, 90)}`,
-      link: `/tableau-de-bord/messages/${conversation.id}`,
-    });
-
-    return { id: message.id };
+    if (error) throw error;
+    return result;
   });
 
 export const submitReport = createServerFn({ method: "POST" })
