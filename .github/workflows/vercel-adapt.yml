@@ -6,6 +6,7 @@ on:
       - migration/base44-source
     paths:
       - .github/workflows/vercel-adapt.yml
+      - vite.config.js
 
 permissions:
   contents: write
