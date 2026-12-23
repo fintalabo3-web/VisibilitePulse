@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Plus, Search, SlidersHorizontal } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,23 +32,21 @@ function ExplorerPage() {
 
   const requests = useInfiniteQuery({
     queryKey: ["requests", category, platform, mode, query],
-    initialPageParam: null,
+    initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      const filters = { status: "active" };
-      if (category) filters.category = category;
-      if (platform) filters.platform = platform;
-      if (mode) filters.participation_mode = mode;
-      if (query) filters.$or = [{ title: { $regex: query } }, { description: { $regex: query } }];
-      return base44.entities.SupportRequest.filter(filters, {
-        sort: "-created_date",
-        limit: 12,
-        ...(pageParam ? { cursor: pageParam } : {}),
-      });
+      let requestQuery = supabase.from("public_support_requests").select("*").eq("status", "active").order("created_date", { ascending: false });
+      if (category) requestQuery = requestQuery.eq("category", category);
+      if (platform) requestQuery = requestQuery.eq("platform", platform);
+      if (mode) requestQuery = requestQuery.eq("participation_mode", mode);
+      if (query) requestQuery = requestQuery.or("title.ilike.%"+query+"%,description.ilike.%"+query+"%");
+      const { data, error } = await requestQuery.range(pageParam, pageParam + 11);
+      if (error) throw error;
+      return data ?? [];
     },
-    getNextPageParam: (last) => (last?.has_more ? last.next_cursor : undefined),
+    getNextPageParam: (last, allPages) => (last.length === 12 ? allPages.length * 12 : undefined),
   });
 
-  const items = requests.data?.pages.flatMap((page) => page.items || []) || [];
+  const items = requests.data?.pages.flatMap((page) => page) || [];
   const hasFilters = Boolean(category || platform || mode || query);
 
   const reset = () => {
