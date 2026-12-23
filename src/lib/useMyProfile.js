@@ -1,15 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/AuthContext";
 
 export function useMyProfile() {
   const { user } = useAuth();
   return useQuery({
     queryKey: ["my-profile", user?.id],
-    enabled: Boolean(user?.id),
+    enabled: Boolean(user?.id && supabase),
     queryFn: async () => {
-      const page = await base44.entities.Profile.filter({ created_by_id: user.id }, { limit: 1 });
-      return page.items?.[0] || null;
+      const { data, error } = await supabase
+        .from("profile")
+        .select("*")
+        .eq("created_by_id", user.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
     },
   });
 }
