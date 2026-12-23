@@ -22,3 +22,15 @@ La clé publishable est conçue pour être utilisée côté navigateur avec les 
 5. Installer les dépendances, lancer build/lint et tester les parcours réels avant tout déploiement.
 
 Aucune donnée de membre ni aucun compte utilisateur Base44 n'a encore été transféré.
+
+
+## Étape de migration — lecture publique sécurisée
+
+Le projet Supabase contient maintenant deux vues publiques en lecture seule :
+
+- `public_profiles` : expose uniquement les champs destinés à un profil public actif. L'adresse e-mail et la localisation sont masquées selon les préférences `show_email` et `show_location`.
+- `public_support_requests` : expose les champs nécessaires à l'affichage des demandes dont le statut est `active`.
+
+Les vues sont accessibles en lecture à `anon` et `authenticated`. Elles ne donnent aucun droit d'écriture. Les tables sources gardent leurs politiques RLS. Cette étape prépare le remplacement des lectures publiques qui utilisaient auparavant le mode service de Base44.
+
+**À faire avant mise en ligne :** connecter les routes publiques à ces vues, ajouter les tests de confidentialité, puis migrer les opérations d'écriture vers des fonctions serveur vérifiées. Les comptes, profils et contenus de Base44 n'ont pas été importés.
