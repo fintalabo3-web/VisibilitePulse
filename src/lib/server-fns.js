@@ -14,14 +14,12 @@ export const getPublicProfile = createServerFn({ method: "GET" })
     if (error) throw error;
     const profile = rows?.[0] || null;
     if (!profile) return null;
-    const { data: requests, error: requestsError } = await supabase
-      .from("public_support_requests")
-      .select("*")
-      .eq("created_by_id", profile.user_id)
-      .order("created_date", { ascending: false })
-      .limit(6);
+    const { data: requests, error: requestsError } = await supabase.rpc("vp_public_support_requests", {
+      p_owner_id: profile.user_id,
+      p_request_id: null,
+    });
     if (requestsError) throw requestsError;
-    return { profile, requests: requests || [] };
+    return { profile, requests: (requests || []).slice(0, 6) };
   });
 
 export const listPublicMembers = createServerFn({ method: "GET" })
