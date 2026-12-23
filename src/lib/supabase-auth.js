@@ -1,14 +1,12 @@
 import { requireSupabase } from "@/lib/supabase";
 
+const APP_URL = "https://visibilite.netlify.app";
+
 /**
  * Supabase Auth boundary for VisibilitePulse.
- *
- * This module intentionally does not emulate Base44's token or MFA endpoints.
- * UI components should call these explicit methods during the staged migration.
  * Roles are read from the protected user_roles table; they are never accepted
  * from user-editable auth metadata.
  */
-
 function toAppUser(user, role = "member") {
   if (!user) return null;
   return {
@@ -42,7 +40,7 @@ export async function getCurrentAppUser() {
 
 export async function signInWithPassword(email, password) {
   const client = requireSupabase();
-  const { data, error } = await client.auth.signInWithPassword({
+  const { error } = await client.auth.signInWithPassword({
     email: email.trim(),
     password,
   });
@@ -50,13 +48,14 @@ export async function signInWithPassword(email, password) {
   return getCurrentAppUser();
 }
 
-export async function signUpWithEmail({ email, password, fullName }) {
+export async function signUpWithEmail({ email, password, fullName, redirectTo = APP_URL }) {
   const client = requireSupabase();
   const { data, error } = await client.auth.signUp({
     email: email.trim(),
     password,
     options: {
-      data: { full_name: fullName?.trim() || email.split("@")[0] },
+      data: { full_name: fullName?.trim() || email.trim().split("@")[0] },
+      emailRedirectTo: redirectTo,
     },
   });
   if (error) throw error;
@@ -68,7 +67,7 @@ export async function signUpWithEmail({ email, password, fullName }) {
 
 export async function verifySignupCode(email, token) {
   const client = requireSupabase();
-  const { data, error } = await client.auth.verifyOtp({
+  const { error } = await client.auth.verifyOtp({
     email: email.trim(),
     token: String(token).trim(),
     type: "signup",
@@ -77,16 +76,17 @@ export async function verifySignupCode(email, token) {
   return getCurrentAppUser();
 }
 
-export async function resendSignupCode(email) {
+export async function resendSignupCode(email, redirectTo = APP_URL) {
   const client = requireSupabase();
   const { error } = await client.auth.resend({
     type: "signup",
     email: email.trim(),
+    options: { emailRedirectTo: redirectTo },
   });
   if (error) throw error;
 }
 
-export async function sendPasswordReset(email, redirectTo) {
+export async function sendPasswordReset(email, redirectTo = APP_URL + "/reset-password") {
   const client = requireSupabase();
   const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
     redirectTo,
