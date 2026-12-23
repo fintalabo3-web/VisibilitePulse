@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+import { supabase } from "@/lib/supabase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Lightbulb } from "lucide-react";
 import PageHeader from "@/components/site/PageHeader";
@@ -27,10 +27,10 @@ const STATUS = {
 function IdeasPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["ideas"],
-    queryFn: () => base44.entities.Idea.filter({}, { sort: "-created_date", limit: 60 }),
+    queryFn: async () => { const { data, error } = await supabase.from("idea").select("*").order("created_date", { ascending: false }).limit(60); if (error) throw error; return data ?? []; },
   });
 
-  const ideas = [...(data?.items || [])].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
+  const ideas = [...(data || [])].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
 
   return (
     <div className="container-page py-12">
