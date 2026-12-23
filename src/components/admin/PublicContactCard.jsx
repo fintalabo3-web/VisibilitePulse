@@ -6,9 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSiteSetting } from "@/lib/useSiteSetting";
-import { useAuth } from "@/lib/AuthContext";
 export default function PublicContactCard(){
- const queryClient=useQueryClient(),{user}=useAuth(),{data}=useSiteSetting();
+ const queryClient=useQueryClient(),{data}=useSiteSetting();
  const [form,setForm]=useState({whatsapp_number:"",contact_email:"",public_note:""}),[saving,setSaving]=useState(false);
  useEffect(()=>{if(data)setForm({whatsapp_number:data.whatsapp_number||"",contact_email:data.contact_email||"",public_note:data.public_note||"");},[data?.id]);
  const field=key=>event=>setForm(prev=>({...prev,[key]:event.target.value}));
