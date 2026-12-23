@@ -3,30 +3,6 @@ import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { supabaseUserMiddleware } from "@/lib/supabase-user-middleware";
 
-const asArray = (result) => (Array.isArray(result) ? result : result?.items || []);
-
-async function myProfile(base44, userId) {
-  const rows = asArray(await base44.entities.Profile.filter({ created_by_id: userId }, { limit: 1 }));
-  return rows[0] || null;
-}
-
-async function notify(base44, payload) {
-  try {
-    await base44.entities.Notification.create(payload);
-  } catch {
-    // a missing notification must never break the member action
-  }
-}
-
-async function notifyAdmins(base44, payload) {
-  try {
-    const admins = asArray(await base44.entities.User.list());
-    await Promise.all(admins.filter((u) => u.role === "admin").map((u) => notify(base44, { ...payload, user_id: u.id })));
-  } catch {
-    // ignore
-  }
-}
-
 export const getPublicProfile = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().min(1).max(80) }))
   .handler(async ({ data }) => {
