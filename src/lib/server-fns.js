@@ -36,7 +36,7 @@ export const listPublicMembers = createServerFn({ method: "GET" })
     const q = (data.query || "").toLowerCase().trim();
     const filtered = q
       ? (rows || []).filter((p) =>
-          `${p.display_name || ""} ${p.company_name || ""} ${p.headline || ""} ${p.country || ""} ${p.city || ""}`
+          `${p.display_name || ""} ${p.company_name || ""} ${p.headline || ""}`
             .toLowerCase()
             .includes(q),
         )
