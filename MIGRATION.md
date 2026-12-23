@@ -136,3 +136,13 @@ La migration a progressé depuis les premières étapes décrites plus haut. Les
 6. Effectuer les tests d'inscription, connexion, demandes, missions, messagerie, administration et confidentialité avant toute bascule.
 
 Aucune donnée ni aucun compte utilisateur Base44 n'a été importé. Le site Base44 d'origine reste intact. Ne pas le supprimer ni le remplacer avant validation explicite et complète de la version indépendante.
+
+
+### Mise à jour — contrôles complémentaires
+- Les formulaires publics de contact et de devis disposent maintenant d'un contrôle serveur en base : validation des champs, longueur maximale et limite de trois envois par adresse e-mail et par heure pour les visiteurs non connectés.
+- Les déclencheurs anti-spam sont installés et activés sur les deux tables concernées.
+- Les appels directs à `auth.uid()` dans les politiques RLS concernées ont été remplacés par des sous-requêtes stables afin d'éviter leur réévaluation ligne par ligne. Le contrôle de performance ne signale plus le problème `auth_rls_initplan`.
+- L'audit de sécurité Supabase reste sans avertissement.
+- Le contrôle de performance signale encore des politiques permissives qui se chevauchent et des index non encore utilisés. Ces points sont conservés pour un examen ciblé ; aucune règle d'accès n'a été supprimée automatiquement, afin de ne pas bloquer les fonctions membres ou administrateur.
+- La dernière exécution GitHub Actions connue sur la branche, commit `55cc5af8`, s'est terminée avec succès.
+- Aucun test complet avec de vrais comptes n'a encore été effectué. La configuration Auth (e-mail/Google), les variables Netlify et le déploiement de prévisualisation restent à faire.
