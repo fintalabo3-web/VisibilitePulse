@@ -42,9 +42,22 @@ function AdminMissions() {
   const decide = async (assignment, status) => {
     try {
       const note = notes[assignment.id] || "";
-      const { error } = await supabase.from("mission_assignment").update({ status, admin_note: note }).eq("id", assignment.id);
+      // Transition atomique côté base : évite de créditer deux fois une preuve
+      // si plusieurs clics de validation arrivent presque simultanément.
+      const { data: changed, error } = await supabase
+        .from("mission_assignment")
+        .update({ status, admin_note: note })
+        .eq("id", assignment.id)
+        .eq("status", assignment.status)
+        .select("id")
+        .maybeSingle();
       if (error) throw error;
-      if (status === "validee") {
+      if (!changed) {
+        toast.info("Cette participation a déjà été traitée. Actualisation de la liste.");
+        refresh();
+        return;
+      }
+      if (status === "validee" && assignment.status !== "validee") {
         const { data: profile, error: profileError } = await supabase.from("profile").select("id,completed_missions,trust_points").eq("created_by_id", assignment.created_by_id).maybeSingle();
         if (profileError) throw profileError;
         if (profile) {
