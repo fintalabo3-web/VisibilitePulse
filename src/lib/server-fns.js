@@ -83,149 +83,43 @@ export const trackVisit = createServerFn({ method: "POST" })
   });
 
 export const toggleIdeaVote = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(z.object({ ideaId: z.string().min(1).max(60) }))
-  .handler(async ({ data, context }) => {
-    const base44 = context.getBase44().asServiceRole;
-    const idea = await base44.entities.Idea.get(data.ideaId);
-    const votes = Array.isArray(idea.votes) ? idea.votes : [];
-    const voted = votes.includes(context.user.id);
-    const next = voted ? votes.filter((id) => id !== context.user.id) : [...votes, context.user.id];
-    await base44.entities.Idea.update(idea.id, { votes: next });
-    return { votes: next.length, voted: !voted };
+  .validator(z.object({ ideaId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: result, error } = await supabase.rpc("vp_toggle_idea_vote", { p_idea_id: data.ideaId });
+    if (error) throw error;
+    return result;
   });
 
 export const supportRequest = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(
-    z.object({
-      requestId: z.string().min(1).max(60),
-      message: z.string().max(600).optional(),
-      mode: z.string().max(40).optional(),
-    }),
-  )
-  .handler(async ({ data, context }) => {
-    const base44 = context.getBase44().asServiceRole;
-    const user = context.user;
-    const request = await base44.entities.SupportRequest.get(data.requestId);
-    if (!request || request.status !== "active") throw new Error("Cette demande n'est plus active.");
-    if (request.created_by_id === user.id) throw new Error("Vous ne pouvez pas soutenir votre propre demande.");
-
-    const existing = asArray(
-      await base44.entities.SupportAction.filter({ request_id: request.id, created_by_id: user.id }, { limit: 1 }),
-    )[0];
-    if (existing) return { already: true };
-
-    const profile = await myProfile(base44, user.id);
-    const name = profile?.display_name || user.full_name || "Un membre";
-
-    await base44.entities.SupportAction.create({
-      request_id: request.id,
-      request_title: request.title,
-      owner_id: request.created_by_id,
-      helper_name: name,
-      helper_slug: profile?.slug || "",
-      message: data.message || "",
-      mode: data.mode || request.participation_mode || "gratuit",
+  .validator(z.object({ requestId: z.string().uuid(), message: z.string().max(600).optional(), mode: z.string().max(40).optional() }))
+  .handler(async ({ data }) => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: result, error } = await supabase.rpc("vp_support_request", {
+      p_request_id: data.requestId, p_message: data.message || "", p_mode: data.mode || null,
     });
-
-    await base44.entities.SupportRequest.update(request.id, {
-      participants_count: (request.participants_count || 0) + 1,
-    });
-
-    if (profile) {
-      const points = (profile.trust_points || 0) + 2;
-      await base44.entities.Profile.update(profile.id, {
-        given_supports: (profile.given_supports || 0) + 1,
-        trust_points: points,
-      });
-    }
-
-    await notify(base44, {
-      user_id: request.created_by_id,
-      type: "soutien",
-      title: "Nouveau soutien reçu",
-      body: `${name} a soutenu « ${request.title} ».`,
-      link: `/demandes/${request.id}`,
-    });
-
-    return { ok: true };
+    if (error) throw error;
+    return result;
   });
 
 export const acceptMission = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(z.object({ missionId: z.string().min(1).max(60) }))
-  .handler(async ({ data, context }) => {
-    const base44 = context.getBase44().asServiceRole;
-    const user = context.user;
-    const mission = await base44.entities.Mission.get(data.missionId);
-    if (!mission) throw new Error("Mission introuvable.");
-    if (["fermee", "terminee"].includes(mission.status)) throw new Error("Cette mission est fermée.");
-    if (mission.created_by_id === user.id) throw new Error("Vous ne pouvez pas accepter votre propre mission.");
-
-    const existing = asArray(
-      await base44.entities.MissionAssignment.filter({ mission_id: mission.id, created_by_id: user.id }, { limit: 1 }),
-    )[0];
-    if (existing) return { assignmentId: existing.id, already: true };
-
-    const profile = await myProfile(base44, user.id);
-    const name = profile?.display_name || user.full_name || "Un membre";
-    const assignment = await base44.entities.MissionAssignment.create({
-      mission_id: mission.id,
-      mission_title: mission.title,
-      mission_owner_id: mission.created_by_id,
-      user_name: name,
-      user_slug: profile?.slug || "",
-      status: "acceptee",
-    });
-
-    const count = (mission.participants_count || 0) + 1;
-    await base44.entities.Mission.update(mission.id, {
-      participants_count: count,
-      status: count >= (mission.participants_wanted || 1) ? "en_cours" : mission.status,
-    });
-
-    await notify(base44, {
-      user_id: mission.created_by_id,
-      type: "mission",
-      title: "Mission acceptée",
-      body: `${name} participe à « ${mission.title} ».`,
-      link: `/missions/${mission.id}`,
-    });
-
-    return { assignmentId: assignment.id };
+  .validator(z.object({ missionId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: result, error } = await supabase.rpc("vp_accept_mission", { p_mission_id: data.missionId });
+    if (error) throw error;
+    return result;
   });
 
 export const submitProof = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(
-    z.object({
-      assignmentId: z.string().min(1).max(60),
-      proofText: z.string().max(1500).optional(),
-      proofUrl: z.string().max(500).optional(),
-    }),
-  )
-  .handler(async ({ data, context }) => {
-    const base44 = context.getBase44().asServiceRole;
-    const assignment = await base44.entities.MissionAssignment.get(data.assignmentId);
-    if (!assignment || assignment.created_by_id !== context.user.id) throw new Error("Participation introuvable.");
-    if (assignment.status === "validee") throw new Error("Cette mission est déjà validée.");
-
-    await base44.entities.MissionAssignment.update(assignment.id, {
-      status: "soumise",
-      proof_text: data.proofText || "",
-      proof_url: data.proofUrl || "",
-      submitted_at: new Date().toISOString(),
+  .validator(z.object({ assignmentId: z.string().uuid(), proofText: z.string().max(1500).optional(), proofUrl: z.string().max(500).optional() }))
+  .handler(async ({ data }) => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: result, error } = await supabase.rpc("vp_submit_proof", {
+      p_assignment_id: data.assignmentId, p_proof_text: data.proofText || "", p_proof_url: data.proofUrl || "",
     });
-
-    await notifyAdmins(base44, {
-      type: "mission",
-      title: "Preuve à vérifier",
-      body: `${assignment.user_name || "Un membre"} a soumis une preuve pour « ${assignment.mission_title} ».`,
-      link: "/admin/missions",
-    });
-
-    return { ok: true };
+    if (error) throw error;
+    return result;
   });
 
 export const startConversation = createServerFn({ method: "POST" })
@@ -318,50 +212,26 @@ export const sendMessage = createServerFn({ method: "POST" })
   });
 
 export const submitReport = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(
-    z.object({
-      targetType: z.enum(["demande", "profil", "mission", "message", "idee"]),
-      targetId: z.string().max(60).optional(),
-      targetLabel: z.string().max(160).optional(),
-      reason: z.enum(["spam", "contenu_inapproprie", "faux_compte", "lien_suspect", "harcelement", "autre"]),
-      details: z.string().max(1000).optional(),
-    }),
-  )
-  .handler(async ({ data, context }) => {
-    const base44 = context.getBase44().asServiceRole;
-    const profile = await myProfile(base44, context.user.id);
-    await base44.entities.Report.create({
-      target_type: data.targetType,
-      target_id: data.targetId || "",
-      target_label: data.targetLabel || "",
-      reason: data.reason,
-      details: data.details || "",
-      reporter_name: profile?.display_name || context.user.full_name || "Membre",
-      status: "nouveau",
+  .validator(z.object({
+    targetType: z.enum(["demande", "profil", "mission", "message", "idee"]),
+    targetId: z.string().max(60).optional(), targetLabel: z.string().max(160).optional(),
+    reason: z.enum(["spam", "contenu_inapproprie", "faux_compte", "lien_suspect", "harcelement", "autre"]),
+    details: z.string().max(1000).optional(),
+  }))
+  .handler(async ({ data }) => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: result, error } = await supabase.rpc("vp_submit_report", {
+      p_target_type: data.targetType, p_target_id: data.targetId || "", p_target_label: data.targetLabel || "",
+      p_reason: data.reason, p_details: data.details || "",
     });
-    await notifyAdmins(base44, {
-      type: "moderation",
-      title: "Nouveau signalement",
-      body: `Signalement pour ${data.targetLabel || data.targetType}.`,
-      link: "/admin/signalements",
-    });
-    return { ok: true };
+    if (error) throw error;
+    return result;
   });
 
 export const requestAccountDeletion = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .handler(async ({ context }) => {
-    const base44 = context.getBase44().asServiceRole;
-    const profile = await myProfile(base44, context.user.id);
-    if (profile) {
-      await base44.entities.Profile.update(profile.id, { status: "suppression_demandee" });
-    }
-    await notifyAdmins(base44, {
-      type: "systeme",
-      title: "Suppression de compte demandée",
-      body: `${profile?.display_name || context.user.email} demande la suppression de son compte.`,
-      link: "/admin/membres",
-    });
-    return { ok: true };
+  .handler(async () => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: result, error } = await supabase.rpc("vp_request_account_deletion");
+    if (error) throw error;
+    return result;
   });
