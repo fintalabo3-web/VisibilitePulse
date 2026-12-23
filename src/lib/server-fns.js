@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { supabase } from "@/lib/supabase";
 
 const asArray = (result) => (Array.isArray(result) ? result : result?.items || []);
 
@@ -52,47 +53,56 @@ const publicProfile = (p) => ({
 
 export const getPublicProfile = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().min(1).max(80) }))
-  .handler(async ({ data, context }) => {
-    const base44 = context.getBase44().asServiceRole;
-    const rows = asArray(await base44.entities.Profile.filter({ slug: data.slug }, { limit: 1 }));
-    const profile = rows[0];
-    if (!profile || profile.status !== "actif") return null;
-    const requests = asArray(
-      await base44.entities.SupportRequest.filter(
-        { created_by_id: profile.created_by_id, status: "active" },
-        { sort: "-created_date", limit: 6 },
-      ),
-    );
-    return { profile: publicProfile(profile), requests };
+  .handler(async ({ data }) => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: profile, error } = await supabase
+      .from("public_profiles")
+      .select("*")
+      .eq("slug", data.slug)
+      .maybeSingle();
+    if (error) throw error;
+    if (!profile) return null;
+    const { data: requests, error: requestsError } = await supabase
+      .from("public_support_requests")
+      .select("*")
+      .eq("created_by_id", profile.user_id)
+      .order("created_date", { ascending: false })
+      .limit(6);
+    if (requestsError) throw requestsError;
+    return { profile, requests: requests || [] };
   });
 
 export const listPublicMembers = createServerFn({ method: "GET" })
   .validator(z.object({ query: z.string().max(80).optional() }))
-  .handler(async ({ data, context }) => {
-    const base44 = context.getBase44().asServiceRole;
-    const rows = asArray(await base44.entities.Profile.filter({ status: "actif" }, { sort: "-created_date", limit: 120 }));
+  .handler(async ({ data }) => {
+    if (!supabase) throw new Error("Supabase n'est pas configuré.");
+    const { data: rows, error } = await supabase
+      .from("public_profiles")
+      .select("*")
+      .limit(120);
+    if (error) throw error;
     const q = (data.query || "").toLowerCase().trim();
     const filtered = q
-      ? rows.filter((p) =>
+      ? (rows || []).filter((p) =>
           `${p.display_name || ""} ${p.company_name || ""} ${p.headline || ""} ${p.country || ""} ${p.city || ""}`
             .toLowerCase()
             .includes(q),
         )
-      : rows;
-    return filtered.slice(0, 48).map(publicProfile);
+      : (rows || []);
+    return filtered.slice(0, 48);
   });
 
 export const trackVisit = createServerFn({ method: "POST" })
   .validator(z.object({ path: z.string().min(1).max(120) }))
-  .handler(async ({ data, context }) => {
-    const base44 = context.getBase44().asServiceRole;
+  .handler(async ({ data }) => {
+    if (!supabase) return { ok: false };
     const day = new Date().toISOString().slice(0, 10);
-    const existing = asArray(await base44.entities.PageView.filter({ path: data.path, day }, { limit: 1 }))[0];
-    if (existing) {
-      await base44.entities.PageView.update(existing.id, { count: (existing.count || 0) + 1 });
-    } else {
-      await base44.entities.PageView.create({ path: data.path, day, count: 1 });
-    }
+    const { error } = await supabase.from("page_view").insert({
+      path: data.path,
+      day,
+      count: 1,
+    });
+    if (error) throw error;
     return { ok: true };
   });
 
