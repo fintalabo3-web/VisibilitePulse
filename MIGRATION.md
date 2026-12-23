@@ -112,3 +112,27 @@ Le formulaire de demande utilise provisoirement une URL d'image publique au lieu
 Le workflow GitHub Actions a également été corrigé : il ne doit pas demander de fichier de verrouillage npm absent du dépôt.
 
 Ces adaptations sont partielles. Les listes, détails, tableaux de bord, messages, missions, notifications, administration, journaux et fonctions serveur qui appellent encore Base44 restent à migrer. Les tests d'intégration avec un vrai compte et la compilation complète restent obligatoires avant déploiement.
+
+## Avancement — 23 décembre 2026
+
+La migration a progressé depuis les premières étapes décrites plus haut. Les informations des sections historiques doivent être lues comme un journal des étapes précédentes, et non comme l'état final actuel.
+
+### Réalisé dans la branche migration/base44-source
+- Le SDK Base44, son plugin Vite et l'ancien flux d'authentification Base44 ont été retirés des dépendances et du démarrage de l'application.
+- Les écrans d'authentification sont raccordés à Supabase Auth : connexion, inscription, confirmation e-mail, renvoi du code, récupération et changement de mot de passe, session et OAuth Google (le fournisseur Google doit encore être configuré dans Supabase).
+- Les fonctions sensibles utilisent une session Supabase vérifiée côté serveur et des RPC dédiées.
+- Plusieurs espaces membres et administrateurs ont été migrés : profil, demandes et historique des soutiens, missions et preuves, notifications, conversations et messages, membres et rôles, journal d'activité, signalements, annonces, FAQ, idées, contacts, offres et devis.
+- Des vues publiques à accès limité ont été créées pour les profils et les demandes de soutien.
+- Le projet a été préparé pour Netlify avec l'adaptateur TanStack Start et un fichier netlify.toml. Le déploiement Netlify n'a pas encore été effectué.
+- La validation GitHub Actions la plus récente sur la branche a réussi après la mise à jour de configuration Netlify et le renommage du paquet.
+- Le dernier audit de sécurité Supabase ne signale aucun avertissement.
+
+### Reste obligatoire avant mise en ligne
+1. Vérifier toutes les routes, composants et fonctions qui pourraient encore contenir des références Base44 résiduelles.
+2. Terminer l'audit des politiques RLS, des statuts métier et des opérations administrateur, puis tester les parcours réels.
+3. Configurer les URL de redirection, modèles d'e-mails et fournisseurs Auth Supabase.
+4. Ajouter les protections anti-spam pour les formulaires publics et configurer le stockage si des médias sont utilisés.
+5. Renseigner les variables VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY dans Netlify, puis effectuer un déploiement de prévisualisation.
+6. Effectuer les tests d'inscription, connexion, demandes, missions, messagerie, administration et confidentialité avant toute bascule.
+
+Aucune donnée ni aucun compte utilisateur Base44 n'a été importé. Le site Base44 d'origine reste intact. Ne pas le supprimer ni le remplacer avant validation explicite et complète de la version indépendante.
