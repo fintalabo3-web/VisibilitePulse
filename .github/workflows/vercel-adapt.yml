@@ -1,0 +1,86 @@
+name: Adapter Vercel et validation
+
+on:
+  push:
+    branches:
+      - migration/base44-source
+    paths:
+      - .github/workflows/vercel-adapt.yml
+
+permissions:
+  contents: write
+
+jobs:
+  adapt-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer la branche de migration
+        uses: actions/checkout@v4
+        with:
+          ref: migration/base44-source
+          fetch-depth: 0
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Remplacer l'adaptateur Netlify par Nitro
+        run: |
+          npm uninstall @netlify/vite-plugin-tanstack-start
+          npm install --save-dev nitro
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+
+          const path = 'vite.config.js';
+          let source = readFileSync(path, 'utf8');
+
+          if (!source.includes('from "@netlify/vite-plugin-tanstack-start"')) {
+            throw new Error('Import Netlify attendu introuvable : arrêt sans modification supplémentaire.');
+          }
+          if (!source.includes('plugins: [tanstackStart(), netlify(), react()]')) {
+            throw new Error('Configuration des plugins inattendue : arrêt.');
+          }
+
+          source = source.replace(
+            'import netlify from "@netlify/vite-plugin-tanstack-start";',
+            'import { nitro } from "nitro/vite";'
+          );
+          source = source.replace(
+            'plugins: [tanstackStart(), netlify(), react()]',
+            'plugins: [tanstackStart(), nitro(), react()]'
+          );
+          writeFileSync(path, source);
+
+          const vercel = {
+            "$schema": "https://openapi.vercel.sh/vercel.json",
+            "framework": "tanstack-start"
+          };
+          if (!existsSync('vercel.json')) {
+            writeFileSync('vercel.json', JSON.stringify(vercel, null, 2) + '\n');
+          } else {
+            throw new Error('Un vercel.json existe déjà : arrêt pour préserver sa configuration.');
+          }
+          NODE
+
+      - name: Vérifier l'installation reproductible
+        run: npm ci
+
+      - name: Vérifier le lint
+        run: npm run lint
+
+      - name: Construire l'application
+        run: npm run build
+
+      - name: Enregistrer les changements vérifiés sur la branche de migration
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json vite.config.js vercel.json
+          if git diff --cached --quiet; then
+            echo "Aucun changement à enregistrer."
+          else
+            git commit -m "Configure VisibilitePulse for Vercel"
+            git push origin migration/base44-source
+          fi
