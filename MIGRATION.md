@@ -56,3 +56,18 @@ Une migration SQL a ajouté le provisionnement automatique des nouveaux comptes 
 Le rôle est attribué exclusivement par le déclencheur côté base de données ; aucun rôle administrateur n'est accepté depuis les métadonnées envoyées par le navigateur. Contrôle réalisé : les deux déclencheurs sont présents et l'audit de sécurité Supabase ne remonte aucun avertissement.
 
 **Limite actuelle :** cette logique de base de données est prête, mais les écrans d'inscription/connexion de l'application utilisent encore l'authentification Base44. La connexion Supabase doit être raccordée et testée avant toute mise en service.
+
+
+## Couche d'authentification Supabase préparée
+
+Le module `src/lib/supabase-auth.js` centralise désormais les opérations natives Supabase :
+
+- récupération de l'utilisateur connecté et lecture de son rôle depuis `user_roles` ;
+- connexion par e-mail/mot de passe ;
+- création de compte avec métadonnée de nom ;
+- vérification du code de confirmation e-mail et renvoi du code ;
+- demande de réinitialisation et mise à jour du mot de passe ;
+- déconnexion et connexion OAuth ;
+- écoute des changements de session.
+
+Le module n'utilise ni clé `service_role`, ni endpoint d'authentification Base44. Il est volontairement ajouté comme couche isolée : les pages de connexion, d'inscription et les composants MFA actuels ne sont pas encore raccordés. Cela évite de casser les parcours existants avant leur remplacement complet. Les paramètres de confirmation e-mail et les URL de redirection Supabase devront être configurés et testés avant activation.
