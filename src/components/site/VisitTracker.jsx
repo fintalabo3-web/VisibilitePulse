@@ -9,7 +9,19 @@ export default function VisitTracker() {
 
   useEffect(() => {
     if (pathname.startsWith("/tableau-de-bord") || pathname.startsWith("/admin")) return;
-    track({ data: { path: pathname } }).catch(() => {});
+
+    const day = new Date().toISOString().slice(0, 10);
+    const key = `vp_visit:${day}:${pathname}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch {
+      // Continue without browser storage; server-side validation still applies.
+    }
+
+    track({ data: { path: pathname } }).catch(() => {
+      try { localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
