@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Image } from "@/components/ui/image";
@@ -27,11 +27,14 @@ function ProPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["offers"],
-    queryFn: () =>
-      base44.entities.ProfessionalOffer.filter({ status: "publiee" }, { sort: "order", limit: 24 }),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("professional_offer").select("*").eq("status", "publiee").order("order", { ascending: true }).limit(24);
+      if (error) throw error;
+      return data ?? [];
+    },
   });
 
-  const offers = data?.items || [];
+  const offers = data || [];
 
   const askQuote = (offer) => {
     setPlatform(offer?.platform || "");
