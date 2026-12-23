@@ -71,3 +71,26 @@ Le module `src/lib/supabase-auth.js` centralise désormais les opérations nativ
 - écoute des changements de session.
 
 Le module n'utilise ni clé `service_role`, ni endpoint d'authentification Base44. Il est volontairement ajouté comme couche isolée : les pages de connexion, d'inscription et les composants MFA actuels ne sont pas encore raccordés. Cela évite de casser les parcours existants avant leur remplacement complet. Les paramètres de confirmation e-mail et les URL de redirection Supabase devront être configurés et testés avant activation.
+
+## Raccordement initial des écrans d'authentification
+
+Les écrans suivants utilisent maintenant le module natif Supabase, et non les endpoints Base44 :
+
+- connexion e-mail / mot de passe ;
+- inscription et confirmation par code e-mail ;
+- renvoi du code de confirmation ;
+- demande de réinitialisation et changement du mot de passe ;
+- lecture de la session et du rôle dans le contexte React ;
+- connexion Google via OAuth Supabase (à activer après configuration du fournisseur Google dans Supabase).
+
+Le script et le plugin de document Base44 ont été retirés du point d'entrée et de la configuration Vite. Le dépôt conserve cependant encore des appels Base44 dans d'autres pages, fonctions, composants et accès aux données : l'application n'est donc pas encore autonome et ne doit pas être déployée en production.
+
+### Configuration Auth Supabase indispensable
+
+Dans Supabase > Authentication > URL Configuration, définir l'URL principale sur l'adresse Netlify finale (lorsqu'elle sera créée) et autoriser les URL de redirection de cette application, notamment `https://<site>.netlify.app/reset-password`. Pour les tests locaux, autoriser aussi `http://localhost:3000/**` ou le port réellement utilisé.
+
+Dans Authentication > Email Templates, le modèle de confirmation doit contenir le code OTP `{{ .Token }}` si l'écran de confirmation par code est utilisé. Un modèle qui n'envoie qu'un lien de confirmation ne correspond pas au formulaire OTP actuel. Le modèle de réinitialisation doit conserver le lien Supabase de récupération afin que le client Supabase ouvre la session de récupération sur `/reset-password`.
+
+La connexion Google nécessite de configurer les identifiants OAuth Google dans Supabase et les URL de rappel autorisées. Tant que cela n'est pas fait, l'option Google affichera une erreur de fournisseur non configuré.
+
+**Tests non encore réalisés :** compilation de cette branche après ces modifications, inscription réelle, réception/validation du code, connexion, déconnexion, récupération de mot de passe, OAuth et tests sur téléphone. Aucune donnée ni aucun compte Base44 n'a été importé.
