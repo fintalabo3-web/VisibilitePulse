@@ -56,4 +56,11 @@ Vérifier les URL de redirection après la première prévisualisation Netlify. 
 
 ## État actuel
 
-Les pages publiques de demandes utilisent désormais la RPC filtrée `vp_public_support_requests` ; la vue historique n'est plus exposée aux rôles publics. Les deux migrations complémentaires sont versionnées dans `supabase/migrations/`. Les 19 migrations de base déjà présentes dans le projet Supabase doivent encore être récupérées/versionnées avant de pouvoir reconstruire intégralement une base vierge à partir du seul dépôt.\n\nLa configuration du dépôt est préparée. Aucun déploiement Netlify n'a été lancé par cette procédure et aucune donnée Base44 n'a été importée.
+Les pages publiques de demandes utilisent désormais la RPC filtrée `vp_public_support_requests` ; la vue historique n'est plus exposée aux rôles publics. Les deux migrations complémentaires sont versionnées dans `supabase/migrations/`. Les 21 migrations actuellement enregistrées dans Supabase sont désormais versionnées dans `supabase/migrations/`. La fonction Edge `track-public-visit` est également versionnée dans `supabase/functions/track-public-visit/index.ts`, avec `supabase/config.toml`. Cela améliore la portabilité, mais ne prouve pas encore une reconstruction complète : un test sur une base Supabase vierge reste à réaliser.\n\nLa configuration du dépôt est préparée. Aucun déploiement Netlify n'a été lancé par cette procédure et aucune donnée Base44 n'a été importée.
+
+## Points encore à valider avant production
+
+- Aucun `package-lock.json`, `pnpm-lock.yaml` ou `yarn.lock` n'est présent : les dépendances ne sont donc pas encore figées pour une reconstruction strictement reproductible.
+- Les paramètres Supabase Auth, SMTP / Send Email Hook, fournisseurs OAuth et secrets de fonction ne sont pas tous exportables via le dépôt. Les contrôler dans le tableau de bord sans copier de secrets dans GitHub.
+- Le SMTP Supabase par défaut est limité et ne convient pas à une inscription publique à grande échelle ; configurer et tester un SMTP personnalisé ou un hook d'e-mail avant l'ouverture publique.
+- Un test de reconstruction sur une base vierge et les tests fonctionnels de prévisualisation restent obligatoires.
