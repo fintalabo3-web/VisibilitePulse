@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import PageHeader from "@/components/site/PageHeader";
@@ -26,14 +26,16 @@ function MissionsPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["missions", category],
-    queryFn: () =>
-      base44.entities.Mission.filter(
-        { status: "ouverte", ...(category ? { category } : {}) },
-        { sort: "-created_date", limit: 24 },
-      ),
+    queryFn: async () => {
+      let missionQuery = supabase.from("mission").select("*").eq("status", "ouverte").order("created_date", { ascending: false }).limit(24);
+      if (category) missionQuery = missionQuery.eq("category", category);
+      const { data, error } = await missionQuery;
+      if (error) throw error;
+      return data ?? [];
+    },
   });
 
-  const missions = data?.items || [];
+  const missions = data || [];
 
   return (
     <div className="container-page py-12">
