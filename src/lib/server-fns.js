@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
+import { supabaseUserMiddleware } from "@/lib/supabase-user-middleware";
 
 const asArray = (result) => (Array.isArray(result) ? result : result?.items || []);
 
@@ -82,19 +83,19 @@ export const trackVisit = createServerFn({ method: "POST" })
   });
 
 export const toggleIdeaVote = createServerFn({ method: "POST" })
+  .middleware([supabaseUserMiddleware])
   .validator(z.object({ ideaId: z.string().uuid() }))
-  .handler(async ({ data }) => {
-    if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: result, error } = await supabase.rpc("vp_toggle_idea_vote", { p_idea_id: data.ideaId });
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabaseUserClient.rpc("vp_toggle_idea_vote", { p_idea_id: data.ideaId });
     if (error) throw error;
     return result;
   });
 
 export const supportRequest = createServerFn({ method: "POST" })
+  .middleware([supabaseUserMiddleware])
   .validator(z.object({ requestId: z.string().uuid(), message: z.string().max(600).optional(), mode: z.string().max(40).optional() }))
-  .handler(async ({ data }) => {
-    if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: result, error } = await supabase.rpc("vp_support_request", {
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabaseUserClient.rpc("vp_support_request", {
       p_request_id: data.requestId, p_message: data.message || "", p_mode: data.mode || null,
     });
     if (error) throw error;
@@ -102,19 +103,19 @@ export const supportRequest = createServerFn({ method: "POST" })
   });
 
 export const acceptMission = createServerFn({ method: "POST" })
+  .middleware([supabaseUserMiddleware])
   .validator(z.object({ missionId: z.string().uuid() }))
-  .handler(async ({ data }) => {
-    if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: result, error } = await supabase.rpc("vp_accept_mission", { p_mission_id: data.missionId });
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabaseUserClient.rpc("vp_accept_mission", { p_mission_id: data.missionId });
     if (error) throw error;
     return result;
   });
 
 export const submitProof = createServerFn({ method: "POST" })
+  .middleware([supabaseUserMiddleware])
   .validator(z.object({ assignmentId: z.string().uuid(), proofText: z.string().max(1500).optional(), proofUrl: z.string().max(500).optional() }))
-  .handler(async ({ data }) => {
-    if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: result, error } = await supabase.rpc("vp_submit_proof", {
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabaseUserClient.rpc("vp_submit_proof", {
       p_assignment_id: data.assignmentId, p_proof_text: data.proofText || "", p_proof_url: data.proofUrl || "",
     });
     if (error) throw error;
@@ -122,10 +123,10 @@ export const submitProof = createServerFn({ method: "POST" })
   });
 
 export const startConversation = createServerFn({ method: "POST" })
+  .middleware([supabaseUserMiddleware])
   .validator(z.object({ targetUserId: z.string().uuid(), subject: z.string().max(140).optional() }))
-  .handler(async ({ data }) => {
-    if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: result, error } = await supabase.rpc("vp_start_conversation", {
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabaseUserClient.rpc("vp_start_conversation", {
       p_target_user_id: data.targetUserId, p_subject: data.subject || "Prise de contact",
     });
     if (error) throw error;
@@ -133,10 +134,10 @@ export const startConversation = createServerFn({ method: "POST" })
   });
 
 export const sendMessage = createServerFn({ method: "POST" })
+  .middleware([supabaseUserMiddleware])
   .validator(z.object({ conversationId: z.string().uuid(), body: z.string().min(1).max(3000) }))
-  .handler(async ({ data }) => {
-    if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: result, error } = await supabase.rpc("vp_send_message", {
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabaseUserClient.rpc("vp_send_message", {
       p_conversation_id: data.conversationId, p_body: data.body,
     });
     if (error) throw error;
@@ -144,10 +145,10 @@ export const sendMessage = createServerFn({ method: "POST" })
   });
 
 export const markConversationRead = createServerFn({ method: "POST" })
+  .middleware([supabaseUserMiddleware])
   .validator(z.object({ conversationId: z.string().uuid() }))
-  .handler(async ({ data }) => {
-    if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: result, error } = await supabase.rpc("vp_mark_conversation_read", {
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabaseUserClient.rpc("vp_mark_conversation_read", {
       p_conversation_id: data.conversationId,
     });
     if (error) throw error;
@@ -155,15 +156,15 @@ export const markConversationRead = createServerFn({ method: "POST" })
   });
 
 export const submitReport = createServerFn({ method: "POST" })
+  .middleware([supabaseUserMiddleware])
   .validator(z.object({
     targetType: z.enum(["demande", "profil", "mission", "message", "idee"]),
     targetId: z.string().max(60).optional(), targetLabel: z.string().max(160).optional(),
     reason: z.enum(["spam", "contenu_inapproprie", "faux_compte", "lien_suspect", "harcelement", "autre"]),
     details: z.string().max(1000).optional(),
   }))
-  .handler(async ({ data }) => {
-    if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: result, error } = await supabase.rpc("vp_submit_report", {
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabaseUserClient.rpc("vp_submit_report", {
       p_target_type: data.targetType, p_target_id: data.targetId || "", p_target_label: data.targetLabel || "",
       p_reason: data.reason, p_details: data.details || "",
     });
@@ -172,9 +173,9 @@ export const submitReport = createServerFn({ method: "POST" })
   });
 
 export const requestAccountDeletion = createServerFn({ method: "POST" })
-  .handler(async () => {
-    if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: result, error } = await supabase.rpc("vp_request_account_deletion");
+  .middleware([supabaseUserMiddleware])
+  .handler(async ({ context }) => {
+    const { data: result, error } = await context.supabaseUserClient.rpc("vp_request_account_deletion");
     if (error) throw error;
     return result;
   });
