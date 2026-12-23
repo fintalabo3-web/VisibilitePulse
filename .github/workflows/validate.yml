@@ -28,18 +28,22 @@ jobs:
           if [ ! -f package-lock.json ]; then
             npm install --package-lock-only --ignore-scripts
           fi
-      - name: Enregistrer le lockfile sur la branche de migration
+      - name: Vérifier l'installation reproductible
+        run: npm ci
+      - name: Appliquer les correctifs compatibles des dépendances
+        run: |
+          npm audit fix
+          npm ci
+      - name: Enregistrer le lockfile corrigé sur la branche de migration
         if: github.event_name == 'push' && github.ref == 'refs/heads/migration/base44-source'
         run: |
-          if [ -f package-lock.json ] && ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+          if ! git diff --quiet -- package-lock.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add package-lock.json
-            git commit -m "Add reproducible npm dependency lockfile"
+            git commit -m "Apply compatible dependency security updates"
             git push origin HEAD:migration/base44-source
           fi
-      - name: Vérifier l'installation reproductible
-        run: npm ci
       - name: Résumer les vulnérabilités des dépendances
         continue-on-error: true
         run: |
