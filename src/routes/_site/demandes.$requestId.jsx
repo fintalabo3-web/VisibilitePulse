@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, CalendarClock, ExternalLink, MessageSquare, Users } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Image } from "@/components/ui/image";
@@ -30,7 +30,7 @@ function RequestDetailPage() {
 
   const { data: request, isLoading, isError } = useQuery({
     queryKey: ["request", requestId],
-    queryFn: () => base44.entities.SupportRequest.get(requestId),
+    queryFn: async () => { const { data, error } = await supabase.from("public_support_requests").select("*").eq("id", requestId).maybeSingle(); if (error) throw error; return data; },
     retry: false,
   });
 
