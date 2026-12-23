@@ -1,101 +1,75 @@
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Lock } from "lucide-react";
-import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { useEffect, useState } from "react";
+import { updatePassword } from "@/lib/supabase-auth";
+import { requireSupabase } from "@/lib/supabase";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { useAppInfo } from "@/components/auth/MfaParts";
 import { AuthError, SubmitButton } from "@/components/auth/parts";
-import { BreachedPasswordNote, PasswordRequirements } from "@/components/auth/PasswordPolicy";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { passwordErrorMessage, passwordRules, UNMET_POLICY_MESSAGE } from "@/lib/passwordPolicy";
 
-// The /reset-password page; the reset email links here with ?token=.
 export function ResetPasswordPage() {
-  // Read raw: the router's search parser would turn an all-digit token into a number.
-  const token = new URLSearchParams(window.location.search).get("token");
+  const [ready, setReady] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [breachedNote, setBreachedNote] = useState(false);
-  const rules = passwordRules(useAppInfo()?.password_policy, password);
+  const [updated, setUpdated] = useState(false);
+
+  useEffect(() => {
+    const client = requireSupabase();
+    let active = true;
+    client.auth.getSession().then(({ data }) => {
+      if (active) setReady(Boolean(data.session));
+    });
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+      if (active && (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN")) setReady(Boolean(session));
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
     setError("");
-    if (!rules.every((rule) => rule.met)) {
-      setError(UNMET_POLICY_MESSAGE);
-      return;
-    }
-    if (password !== confirm) {
-      setError("Passwords do not match");
-      return;
-    }
+    if (password.length < 8) return setError("Le mot de passe doit contenir au moins 8 caractères.");
+    if (password !== confirm) return setError("Les mots de passe ne correspondent pas.");
     setBusy(true);
     try {
-      const result = await base44.auth.resetPassword({ resetToken: token, newPassword: password });
-      if (result?.password_breached) {
-        setBreachedNote(true);
-        setBusy(false);
-        return;
-      }
-      window.location.href = "/login";
+      await updatePassword(password);
+      setUpdated(true);
     } catch (err) {
-      setError(passwordErrorMessage(err, rules, "Failed to reset password"));
+      setError(err.message || "Impossible de modifier le mot de passe.");
+    } finally {
       setBusy(false);
     }
   }
 
-  if (!token) {
-    return (
-      <AuthLayout
-        icon={AlertTriangle}
-        title="Invalid reset link"
-        subtitle="This password reset link is missing or invalid"
-        footer={
-          <Link to="/forgot-password" className="font-medium text-primary hover:underline">
-            Request a new link
-          </Link>
-        }
-      >
-        <p className="text-center text-sm text-foreground">The link you used appears to be incomplete. Please request a new password reset email.</p>
-      </AuthLayout>
-    );
+  if (updated) {
+    return <AuthLayout icon={Lock} title="Mot de passe modifié" subtitle="Votre nouveau mot de passe est enregistré">
+      <Link to="/login" className="flex h-12 w-full items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground">Se connecter</Link>
+    </AuthLayout>;
   }
-  if (breachedNote) {
-    return (
-      <AuthLayout icon={Lock} title="Password updated" subtitle="You can sign in with your new password">
-        <BreachedPasswordNote />
-        <Button className="h-12 w-full font-medium" onClick={() => { window.location.href = "/login"; }}>
-          Continue to sign in
-        </Button>
-      </AuthLayout>
-    );
+
+  if (!ready) {
+    return <AuthLayout icon={AlertTriangle} title="Lien invalide ou expiré" subtitle="Le lien de réinitialisation ne permet pas d'ouvrir une session">
+      <p className="text-center text-sm text-foreground">Demandez un nouveau lien pour réinitialiser votre mot de passe.</p>
+      <Link to="/forgot-password" className="mt-4 block text-center text-sm font-medium text-primary hover:underline">Demander un nouveau lien</Link>
+    </AuthLayout>;
   }
+
   return (
-    <AuthLayout icon={Lock} title="New password" subtitle="Enter your new password below">
+    <AuthLayout icon={Lock} title="Nouveau mot de passe" subtitle="Choisissez votre nouveau mot de passe">
       <AuthError>{error}</AuthError>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="reset-password">New password</Label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="reset-password" type="password" autoComplete="new-password" autoFocus placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" aria-describedby={rules.length ? "reset-password-requirements" : undefined} required />
-          </div>
-          <PasswordRequirements id="reset-password-requirements" rules={rules} />
+          <Label htmlFor="reset-password">Nouveau mot de passe</Label>
+          <Input id="reset-password" type="password" autoComplete="new-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} className="h-12" required />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="reset-confirm">Confirm password</Label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="reset-confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 pl-10" required />
-          </div>
+          <Label htmlFor="reset-confirm">Confirmer le mot de passe</Label>
+          <Input id="reset-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12" required />
         </div>
-        <SubmitButton busy={busy} busyLabel="Resetting...">
-          Reset password
-        </SubmitButton>
+        <SubmitButton busy={busy} busyLabel="Modification...">Enregistrer le mot de passe</SubmitButton>
       </form>
     </AuthLayout>
   );
