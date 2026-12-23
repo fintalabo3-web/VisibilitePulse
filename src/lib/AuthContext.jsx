@@ -2,6 +2,7 @@ import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo } from "react";
 import { getCurrentAppUser, signOut, onAuthStateChange } from "@/lib/supabase-auth";
 import { currentUrl } from "@/lib/authReturnTo";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 export const authQuery = queryOptions({
   queryKey: ["auth", "me"],
@@ -16,9 +17,12 @@ export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
   const { data, error, isPending } = useQuery(authQuery);
 
-  useEffect(() => onAuthStateChange(() => {
-    queryClient.invalidateQueries({ queryKey: authQuery.queryKey });
-  }), [queryClient]);
+  useEffect(() => {
+    if (!isSupabaseConfigured) return undefined;
+    return onAuthStateChange(() => {
+      queryClient.invalidateQueries({ queryKey: authQuery.queryKey });
+    });
+  }, [queryClient]);
 
   const value = useMemo(() => ({
     user: data?.user ?? null,
