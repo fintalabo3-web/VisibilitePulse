@@ -34,3 +34,10 @@ Le projet Supabase contient maintenant deux vues publiques en lecture seule :
 Les vues sont accessibles en lecture à `anon` et `authenticated`. Elles ne donnent aucun droit d'écriture. Les tables sources gardent leurs politiques RLS. Cette étape prépare le remplacement des lectures publiques qui utilisaient auparavant le mode service de Base44.
 
 **À faire avant mise en ligne :** connecter les routes publiques à ces vues, ajouter les tests de confidentialité, puis migrer les opérations d'écriture vers des fonctions serveur vérifiées. Les comptes, profils et contenus de Base44 n'ont pas été importés.
+
+
+### Durcissement complémentaire des vues publiques
+
+Les deux vues ont été configurées en `security_invoker = true` pour appliquer les permissions et politiques RLS de l'utilisateur qui les consulte. Les accès directs aux tables sources sont limités à une liste de colonnes publiques. Les champs de localisation et l'adresse e-mail ne sont volontairement pas exposés dans cette première version publique ; ils ne pourront être réintroduits qu'au moyen d'une route serveur qui applique explicitement les préférences de confidentialité.
+
+Vérification effectuée : les deux vues existent, utilisent `security_invoker = true`, et l'audit de sécurité Supabase ne signale plus de problème.
