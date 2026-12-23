@@ -19,11 +19,11 @@ const IDEA_STATUS=[["nouvelle","Nouvelle"],["etudiee","À l'étude"],["acceptee"
 function AdminContent(){
   const {user}=useAuth();const queryClient=useQueryClient();
   const [announcementOpen,setAnnouncementOpen]=useState(false),[faqOpen,setFaqOpen]=useState(false),[ideaNotes,setIdeaNotes]=useState({});
-  const query=(key,table,order="created_date")=>useQuery({queryKey:key,queryFn:async()=>{const {data,error}=await supabase.from(table).select("*").order(order,{ascending:order==="order"}).limit(100);if(error)throw error;return data??[];}});
-  const announcements=query(["admin-announcements"],"announcement");
-  const faqs=query(["admin-faq"],"faq_item","order");
-  const ideas=query(["admin-ideas"],"idea");
-  const contacts=query(["admin-contacts"],"contact_message");
+  const useTable=(key,table,order="created_date")=>useQuery({queryKey:key,queryFn:async()=>{const {data,error}=await supabase.from(table).select("*").order(order,{ascending:order==="order"}).limit(100);if(error)throw error;return data??[];}});
+  const announcements=useTable(["admin-announcements"],"announcement");
+  const faqs=useTable(["admin-faq"],"faq_item","order");
+  const ideas=useTable(["admin-ideas"],"idea");
+  const contacts=useTable(["admin-contacts"],"contact_message");
   const refresh=()=>{
     for(const key of [["admin-announcements"],["admin-faq"],["announcements"],["faq"],["admin-ideas"],["ideas"],["admin-contacts"],["admin-stats"]])queryClient.invalidateQueries({queryKey:key});
   };
