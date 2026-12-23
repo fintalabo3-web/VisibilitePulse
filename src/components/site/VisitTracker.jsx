@@ -1,14 +1,12 @@
 import { useEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { trackVisit } from "@/lib/server-fns";
+import { supabase } from "@/lib/supabase";
 
 export default function VisitTracker() {
-  const track = useServerFn(trackVisit);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   useEffect(() => {
-    if (pathname.startsWith("/tableau-de-bord") || pathname.startsWith("/admin")) return;
+    if (!supabase || pathname.startsWith("/tableau-de-bord") || pathname.startsWith("/admin")) return;
 
     const day = new Date().toISOString().slice(0, 10);
     const key = `vp_visit:${day}:${pathname}`;
@@ -16,13 +14,18 @@ export default function VisitTracker() {
       if (localStorage.getItem(key)) return;
       localStorage.setItem(key, "1");
     } catch {
-      // Continue without browser storage; server-side validation still applies.
+      // Server-side IP limits remain active if browser storage is unavailable.
     }
 
-    track({ data: { path: pathname } }).catch(() => {
-      try { localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    supabase.functions.invoke("track-public-visit", { body: { path: pathname } })
+      .then(({ error }) => {
+        if (error) {
+          try { localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
+        }
+      })
+      .catch(() => {
+        try { localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
+      });
   }, [pathname]);
 
   return null;
