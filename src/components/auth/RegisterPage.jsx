@@ -4,18 +4,20 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthError, AuthLink, GoogleButton, OrDivider, SubmitButton } from "@/components/auth/parts";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signUpWithEmail, verifySignupCode, resendSignupCode } from "@/lib/supabase-auth";
+import { signUpWithEmail, resendSignupCode } from "@/lib/supabase-auth";
 import { safeReturnTo } from "@/lib/authReturnTo";
+
+const APP_URL = "https://visibilite.netlify.app";
 
 export function RegisterPage() {
   const returnTo = safeReturnTo();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [code, setCode] = useState("");
   const [step, setStep] = useState("form");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resent, setResent] = useState(false);
 
   async function register(e) {
     e.preventDefault();
@@ -24,8 +26,12 @@ export function RegisterPage() {
     if (password !== confirm) return setError("Les mots de passe ne correspondent pas.");
     setBusy(true);
     try {
-      const result = await signUpWithEmail({ email, password });
-      if (result.requiresEmailConfirmation) setStep("verify");
+      const result = await signUpWithEmail({
+        email,
+        password,
+        redirectTo: APP_URL + "/",
+      });
+      if (result.requiresEmailConfirmation) setStep("check-email");
       else window.location.assign(returnTo);
     } catch (err) {
       setError(err.message || "Création du compte impossible.");
@@ -34,41 +40,33 @@ export function RegisterPage() {
     }
   }
 
-  async function verify(e) {
-    e.preventDefault();
+  async function resend() {
     setError("");
     setBusy(true);
     try {
-      await verifySignupCode(email, code);
-      window.location.assign(returnTo);
+      await resendSignupCode(email, APP_URL + "/");
+      setResent(true);
     } catch (err) {
-      setError(err.message || "Code incorrect ou expiré.");
+      setError(err.message || "Impossible de renvoyer l'e-mail.");
+    } finally {
       setBusy(false);
     }
   }
 
-  async function resend() {
-    setError("");
-    try {
-      await resendSignupCode(email);
-      setError("Un nouveau code vient d'être envoyé.");
-    } catch (err) {
-      setError(err.message || "Impossible de renvoyer le code.");
-    }
-  }
-
-  if (step === "verify") {
+  if (step === "check-email") {
     return (
-      <AuthLayout icon={Mail} title="Vérifiez votre e-mail" subtitle={<>Un code de confirmation a été envoyé à <b>{email}</b>.</>}>
+      <AuthLayout icon={Mail} title="Vérifiez votre e-mail" subtitle={<>Un e-mail de confirmation a été envoyé à <b>{email}</b>.</>}>
+        <p className="text-center text-sm text-foreground">
+          Ouvrez cet e-mail et cliquez sur le bouton de confirmation. Vous serez ensuite redirigé vers VisibilitéPulse.
+        </p>
         <AuthError>{error}</AuthError>
-        <form onSubmit={verify} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="signup-code">Code de confirmation</Label>
-            <Input id="signup-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} className="h-12" required />
-          </div>
-          <SubmitButton busy={busy} busyLabel="Vérification...">Confirmer mon adresse</SubmitButton>
-        </form>
-        <button type="button" onClick={resend} className="mt-4 block w-full text-center text-sm font-medium text-primary hover:underline">Renvoyer le code</button>
+        {resent && <p role="status" className="mt-3 text-center text-sm text-foreground">Un nouvel e-mail de confirmation a été demandé.</p>}
+        <button type="button" onClick={resend} disabled={busy} className="mt-4 block w-full text-center text-sm font-medium text-primary hover:underline disabled:opacity-50">
+          {busy ? "Envoi..." : "Renvoyer l'e-mail"}
+        </button>
+        <p className="mt-5 text-center text-sm text-muted-foreground">
+          <AuthLink to="/login" returnTo={returnTo}>Retour à la connexion</AuthLink>
+        </p>
       </AuthLayout>
     );
   }
@@ -89,7 +87,7 @@ export function RegisterPage() {
         <div className="space-y-2">
           <Label htmlFor="register-password">Mot de passe</Label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <Input id="register-password" type="password" autoComplete="new-password" placeholder="8 caractères minimum" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" required />
           </div>
         </div>
