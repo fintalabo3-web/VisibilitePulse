@@ -9,7 +9,7 @@ import { useSiteSetting } from "@/lib/useSiteSetting";
 export default function PublicContactCard(){
  const queryClient=useQueryClient(),{data}=useSiteSetting();
  const [form,setForm]=useState({whatsapp_number:"",contact_email:"",public_note:""}),[saving,setSaving]=useState(false);
- useEffect(()=>{if(data)setForm({whatsapp_number:data.whatsapp_number||"",contact_email:data.contact_email||"",public_note:data.public_note||"");},[data?.id]);
+ useEffect(()=>{if(data)setForm({whatsapp_number:data.whatsapp_number||"",contact_email:data.contact_email||"",public_note:data.public_note||""});},[data?.id]);
  const field=key=>event=>setForm(prev=>({...prev,[key]:event.target.value}));
  const save=async()=>{setSaving(true);try{
   const result=data?await supabase.from("site_setting").update(form).eq("id",data.id):await supabase.from("site_setting").insert({setting_key:"main",...form});
