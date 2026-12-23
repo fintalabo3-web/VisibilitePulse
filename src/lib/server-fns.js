@@ -7,12 +7,12 @@ export const getPublicProfile = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().min(1).max(80) }))
   .handler(async ({ data }) => {
     if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: profile, error } = await supabase
-      .from("public_profiles")
-      .select("*")
-      .eq("slug", data.slug)
-      .maybeSingle();
+    const { data: rows, error } = await supabase.rpc("vp_public_profiles", {
+      p_slug: data.slug,
+      p_query: null,
+    });
     if (error) throw error;
+    const profile = rows?.[0] || null;
     if (!profile) return null;
     const { data: requests, error: requestsError } = await supabase
       .from("public_support_requests")
@@ -28,20 +28,12 @@ export const listPublicMembers = createServerFn({ method: "GET" })
   .validator(z.object({ query: z.string().max(80).optional() }))
   .handler(async ({ data }) => {
     if (!supabase) throw new Error("Supabase n'est pas configuré.");
-    const { data: rows, error } = await supabase
-      .from("public_profiles")
-      .select("*")
-      .limit(120);
+    const { data: rows, error } = await supabase.rpc("vp_public_profiles", {
+      p_slug: null,
+      p_query: data.query || null,
+    });
     if (error) throw error;
-    const q = (data.query || "").toLowerCase().trim();
-    const filtered = q
-      ? (rows || []).filter((p) =>
-          `${p.display_name || ""} ${p.company_name || ""} ${p.headline || ""}`
-            .toLowerCase()
-            .includes(q),
-        )
-      : (rows || []);
-    return filtered.slice(0, 48);
+    return (rows || []).slice(0, 48);
   });
 
 export const toggleIdeaVote = createServerFn({ method: "POST" })
