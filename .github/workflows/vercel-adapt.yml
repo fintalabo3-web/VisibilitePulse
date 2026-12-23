@@ -30,6 +30,8 @@ jobs:
         run: |
           npm uninstall @netlify/vite-plugin-tanstack-start
           npm install --save-dev nitro
+          # Keep the TanStack Start, Router and SSR Query packages on one compatible release.
+          npm install --save-exact @tanstack/react-start@latest @tanstack/react-router@latest @tanstack/react-router-ssr-query@latest
           node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
