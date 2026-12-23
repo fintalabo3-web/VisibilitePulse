@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCheck, Trash2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import PageHeader from "@/components/site/PageHeader";
@@ -17,29 +17,34 @@ export const Route = createFileRoute("/_authed/tableau-de-bord/notifications")({
 function NotificationsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const queryKey = ["notifications", user?.id];
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["notifications", user?.id],
-    enabled: Boolean(user?.id),
-    queryFn: () => base44.entities.Notification.filter({ user_id: user.id }, { sort: "-created_date", limit: 100 }),
+  const { data: notifications = [], isLoading } = useQuery({
+    queryKey,
+    enabled: Boolean(user?.id && supabase),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("notification").select("*")
+        .eq("user_id", user.id).order("created_date", { ascending: false }).limit(100);
+      if (error) throw error;
+      return data ?? [];
+    },
   });
 
-  const notifications = data?.items || [];
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["notifications", user?.id] });
-
+  const refresh = () => queryClient.invalidateQueries({ queryKey });
   const markRead = async (notification) => {
     if (notification.read) return;
-    await base44.entities.Notification.update(notification.id, { read: true });
+    const { error } = await supabase.from("notification").update({ read: true }).eq("id", notification.id).eq("user_id", user.id);
+    if (error) throw error;
     refresh();
   };
-
   const markAll = async () => {
-    await base44.entities.Notification.updateMany({ user_id: user.id, read: false }, { $set: { read: true } });
+    const { error } = await supabase.from("notification").update({ read: true }).eq("user_id", user.id).eq("read", false);
+    if (error) throw error;
     refresh();
   };
-
   const remove = async (notification) => {
-    await base44.entities.Notification.delete(notification.id);
+    const { error } = await supabase.from("notification").delete().eq("id", notification.id).eq("user_id", user.id);
+    if (error) throw error;
     refresh();
   };
 
@@ -52,46 +57,25 @@ function NotificationsPage() {
           </Button>
         )}
       </PageHeader>
-
       <div className="mt-6 space-y-2">
-        {isLoading ? (
-          [0, 1, 2].map((index) => <Skeleton key={index} className="h-20 rounded-2xl" />)
-        ) : notifications.length === 0 ? (
-          <EmptyState title="Aucune notification" description="Vos prochaines activités apparaîtront ici." />
-        ) : (
-          notifications.map((notification) => (
-            <div
-              key={notification.id}
-              className={cn(
-                "flex items-start justify-between gap-3 rounded-2xl border p-4",
-                notification.read ? "border-border/60 bg-card/60" : "border-primary/25 bg-primary/5",
-              )}
-            >
+        {isLoading ? [0, 1, 2].map((index) => <Skeleton key={index} className="h-20 rounded-2xl" />)
+          : notifications.length === 0 ? <EmptyState title="Aucune notification" description="Vos prochaines activités apparaîtront ici." />
+          : notifications.map((notification) => (
+            <div key={notification.id} className={cn("flex items-start justify-between gap-3 rounded-2xl border p-4", notification.read ? "border-border/60 bg-card/60" : "border-primary/25 bg-primary/5")}>
               <div className="min-w-0">
                 <p className="text-[13.5px] font-medium">{notification.title}</p>
                 <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{notification.body}</p>
                 <div className="mt-1.5 flex items-center gap-3 text-[11px] text-muted-foreground">
                   <span>{formatDateTime(notification.created_date)}</span>
-                  {notification.link && (
-                    <Link to={notification.link} className="font-medium text-primary" onClick={() => markRead(notification)}>
-                      Ouvrir
-                    </Link>
-                  )}
+                  {notification.link && <Link to={notification.link} className="font-medium text-primary" onClick={() => markRead(notification)}>Ouvrir</Link>}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                {!notification.read && (
-                  <Button variant="ghost" size="sm" className="rounded-full" onClick={() => markRead(notification)}>
-                    Lu
-                  </Button>
-                )}
-                <Button variant="ghost" size="icon" aria-label="Supprimer" onClick={() => remove(notification)}>
-                  <Trash2 className="h-4 w-4 text-muted-foreground" />
-                </Button>
+                {!notification.read && <Button variant="ghost" size="sm" className="rounded-full" onClick={() => markRead(notification)}>Lu</Button>}
+                <Button variant="ghost" size="icon" aria-label="Supprimer" onClick={() => remove(notification)}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button>
               </div>
             </div>
-          ))
-        )}
+          ))}
       </div>
     </div>
   );
