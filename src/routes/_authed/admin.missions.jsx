@@ -42,39 +42,14 @@ function AdminMissions() {
   const decide = async (assignment, status) => {
     try {
       const note = notes[assignment.id] || "";
-      // Transition atomique côté base : évite de créditer deux fois une preuve
-      // si plusieurs clics de validation arrivent presque simultanément.
-      const { data: changed, error } = await supabase
-        .from("mission_assignment")
-        .update({ status, admin_note: note })
-        .eq("id", assignment.id)
-        .eq("status", assignment.status)
-        .select("id")
-        .maybeSingle();
-      if (error) throw error;
-      if (!changed) {
-        toast.info("Cette participation a déjà été traitée. Actualisation de la liste.");
-        refresh();
-        return;
-      }
-      if (status === "validee" && assignment.status !== "validee") {
-        const { data: profile, error: profileError } = await supabase.from("profile").select("id,completed_missions,trust_points").eq("created_by_id", assignment.created_by_id).maybeSingle();
-        if (profileError) throw profileError;
-        if (profile) {
-          const { error: updateError } = await supabase.from("profile").update({
-            completed_missions: (profile.completed_missions || 0) + 1,
-            trust_points: (profile.trust_points || 0) + 10,
-          }).eq("id", profile.id);
-          if (updateError) throw updateError;
-        }
-      }
-      const { error: notificationError } = await supabase.from("notification").insert({
-        user_id: assignment.created_by_id, type: "mission",
-        title: status === "validee" ? "Mission validée" : "Preuve refusée",
-        body: status === "validee" ? `Votre participation à « ${assignment.mission_title} » est validée.` : `Votre preuve pour « ${assignment.mission_title} » n'a pas été retenue.${note ? ` ${note}` : ""}`,
-        link: "/tableau-de-bord/missions",
+      // La décision, les points, le compteur et la notification sont traités
+      // dans une seule transaction SQL protégée par le rôle administrateur.
+      const { error } = await supabase.rpc("vp_review_mission_assignment", {
+        p_assignment_id: assignment.id,
+        p_status: status,
+        p_admin_note: note,
       });
-      if (notificationError) throw notificationError;
+      if (error) throw error;
       await logAction(user?.full_name || user?.email, status === "validee" ? "Preuve validée" : "Preuve refusée", "mission", assignment.mission_title);
       toast.success(status === "validee" ? "Preuve validée." : "Preuve refusée.");
       refresh();
