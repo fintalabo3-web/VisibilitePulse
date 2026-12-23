@@ -1,0 +1,4 @@
+project_id = "tkhfemyuwyzymudlxhbj"
+
+[functions.track-public-visit]
+verify_jwt = false
