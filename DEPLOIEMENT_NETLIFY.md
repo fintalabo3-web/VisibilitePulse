@@ -56,4 +56,4 @@ Vérifier les URL de redirection après la première prévisualisation Netlify. 
 
 ## État actuel
 
-La configuration du dépôt est préparée. Aucun déploiement Netlify n'a été lancé par cette procédure et aucune donnée Base44 n'a été importée.
+Les pages publiques de demandes utilisent désormais la RPC filtrée `vp_public_support_requests` ; la vue historique n'est plus exposée aux rôles publics. Les deux migrations complémentaires sont versionnées dans `supabase/migrations/`. Les 19 migrations de base déjà présentes dans le projet Supabase doivent encore être récupérées/versionnées avant de pouvoir reconstruire intégralement une base vierge à partir du seul dépôt.\n\nLa configuration du dépôt est préparée. Aucun déploiement Netlify n'a été lancé par cette procédure et aucune donnée Base44 n'a été importée.
