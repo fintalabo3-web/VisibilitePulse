@@ -34,7 +34,7 @@ function ExplorerPage() {
     queryKey: ["requests", category, platform, mode, query],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      let requestQuery = supabase.from("public_support_requests").select("*").eq("status", "active").order("created_date", { ascending: false });
+      let requestQuery = supabase.from("public_support_requests").select("*").order("created_date", { ascending: false });
       if (category) requestQuery = requestQuery.eq("category", category);
       if (platform) requestQuery = requestQuery.eq("platform", platform);
       if (mode) requestQuery = requestQuery.eq("participation_mode", mode);
