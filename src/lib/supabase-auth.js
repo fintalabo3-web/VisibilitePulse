@@ -47,7 +47,7 @@ export async function signInWithPassword(email, password) {
     password,
   });
   if (error) throw error;
-  return toAppUser(data.user);
+  return getCurrentAppUser();
 }
 
 export async function signUpWithEmail({ email, password, fullName }) {
@@ -74,7 +74,7 @@ export async function verifySignupCode(email, token) {
     type: "signup",
   });
   if (error) throw error;
-  return toAppUser(data.user);
+  return getCurrentAppUser();
 }
 
 export async function resendSignupCode(email) {
