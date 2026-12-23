@@ -146,3 +146,11 @@ Aucune donnée ni aucun compte utilisateur Base44 n'a été importé. Le site Ba
 - Le contrôle de performance signale encore des politiques permissives qui se chevauchent et des index non encore utilisés. Ces points sont conservés pour un examen ciblé ; aucune règle d'accès n'a été supprimée automatiquement, afin de ne pas bloquer les fonctions membres ou administrateur.
 - La dernière exécution GitHub Actions connue sur la branche, commit `55cc5af8`, s'est terminée avec succès.
 - Aucun test complet avec de vrais comptes n'a encore été effectué. La configuration Auth (e-mail/Google), les variables Netlify et le déploiement de prévisualisation restent à faire.
+
+
+### Nettoyage des intégrations héritées — contrôle complémentaire
+- Deux fichiers orphelins exclusivement liés à l'ancienne authentification/autorisation Base44 ont été retirés : `src/lib/app-params.js` et `src/components/auth/ConsentPage.jsx`. Aucun des écrans ou routes actifs ne les importe ; le projet compilait déjà sans dépendance SDK Base44.
+- Les routes et composants principaux contrôlés (authentification, espace membre, administration, pages publiques, formulaires, demandes, missions, messagerie et notifications) ne présentent pas de référence directe à `base44` ou à `.entities.` dans les fichiers vérifiés.
+- Un ancien adaptateur IA `src/lib/ai.server.js` reste à examiner séparément avant suppression : il n'est pas retiré tant que l'absence d'utilisation n'est pas établie.
+- L'audit de performance Supabase du 23 décembre relève 43 cas de politiques RLS permissives qui se chevauchent et 24 index non encore utilisés. Les accès administrateur et les accès publics/membres se recoupent intentionnellement dans plusieurs cas ; aucune politique n'a été supprimée automatiquement. Les index non utilisés sont à réévaluer après tests et trafic réel, pas à supprimer à l'aveugle.
+- Les suppressions de fichiers doivent encore être couvertes par une nouvelle exécution CI ; les validations réussies antérieures concernent le commit précédent.
