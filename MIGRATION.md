@@ -154,3 +154,10 @@ Aucune donnée ni aucun compte utilisateur Base44 n'a été importé. Le site Ba
 - Un ancien adaptateur IA `src/lib/ai.server.js` reste à examiner séparément avant suppression : il n'est pas retiré tant que l'absence d'utilisation n'est pas établie.
 - L'audit de performance Supabase du 23 décembre relève 43 cas de politiques RLS permissives qui se chevauchent et 24 index non encore utilisés. Les accès administrateur et les accès publics/membres se recoupent intentionnellement dans plusieurs cas ; aucune politique n'a été supprimée automatiquement. Les index non utilisés sont à réévaluer après tests et trafic réel, pas à supprimer à l'aveugle.
 - Les suppressions de fichiers doivent encore être couvertes par une nouvelle exécution CI ; les validations réussies antérieures concernent le commit précédent.
+
+
+### Vérification CI et configuration de déploiement — 23 décembre 2026
+- Les trois validations déclenchées par les derniers nettoyages (faaf50e7, 03f4357a et bd45970a) sont maintenant terminées avec le statut **success**. La dernière validation couvre le commit bd45970a.
+- La configuration Netlify a été relue : la commande de build est npm run build, le dossier publié est dist/client, et le plugin TanStack Start pour Netlify est présent dans Vite. Il s'agit d'une configuration prête à être testée, pas d'un site déjà déployé.
+- Le fichier src/lib/ai.server.js conserve un adaptateur vers la passerelle IA Base44. Il n'a pas été supprimé : son absence d'utilisation dans l'ensemble de la branche n'est pas encore établie de façon fiable. Les dépendances TanStack AI ne doivent pas être retirées avant cette vérification.
+- Aucun déploiement, aucune migration de comptes/données et aucune bascule de l'application d'origine n'ont été effectués.
