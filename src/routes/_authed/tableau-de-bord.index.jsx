@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Bell, HandHeart, Plus, Target, UserRound } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ASSIGNMENT_STATUS, REQUEST_STATUS } from "@/lib/constants";
@@ -20,23 +20,23 @@ function DashboardHome() {
   const { data: requests } = useQuery({
     queryKey: ["my-requests", user?.id],
     enabled: Boolean(user?.id),
-    queryFn: () => base44.entities.SupportRequest.filter({ created_by_id: user.id }, { sort: "-created_date", limit: 50 }),
+    queryFn: async () => { const { data, error } = await supabase.from("support_request").select("*").eq("created_by_id", user.id).order("created_date", { ascending: false }).limit(50); if (error) throw error; return data ?? []; },
   });
 
   const { data: assignments } = useQuery({
     queryKey: ["my-assignments", user?.id],
     enabled: Boolean(user?.id),
-    queryFn: () => base44.entities.MissionAssignment.filter({ created_by_id: user.id }, { sort: "-created_date", limit: 50 }),
+    queryFn: async () => { const { data, error } = await supabase.from("mission_assignment").select("*").eq("created_by_id", user.id).order("created_date", { ascending: false }).limit(50); if (error) throw error; return data ?? []; },
   });
 
   const { data: notifications } = useQuery({
     queryKey: ["notifications", user?.id],
     enabled: Boolean(user?.id),
-    queryFn: () => base44.entities.Notification.filter({ user_id: user.id }, { sort: "-created_date", limit: 4 }),
+    queryFn: async () => { const { data, error } = await supabase.from("notification").select("*").eq("user_id", user.id).order("created_date", { ascending: false }).limit(4); if (error) throw error; return data ?? []; },
   });
 
-  const myRequests = requests?.items || [];
-  const myAssignments = assignments?.items || [];
+  const myRequests = requests || [];
+  const myAssignments = assignments || [];
   const unread = myAssignments.filter((item) => item.status === "soumise").length;
 
   const tiles = [
@@ -172,12 +172,12 @@ function DashboardHome() {
       <section className="mt-10">
         <h2 className="font-display text-xl font-normal">Notifications récentes</h2>
         <div className="mt-3 space-y-2">
-          {(notifications?.items || []).length === 0 ? (
+          {(notifications || []).length === 0 ? (
             <p className="rounded-2xl border border-dashed border-border bg-card/50 p-4 text-[12.5px] text-muted-foreground">
               Aucune notification pour le moment.
             </p>
           ) : (
-            (notifications?.items || []).map((item) => (
+            (notifications || []).map((item) => (
               <Link
                 key={item.id}
                 to={item.link || "/tableau-de-bord/notifications"}
