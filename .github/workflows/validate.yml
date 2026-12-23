@@ -1,0 +1,28 @@
+name: Validation du code
+
+on:
+  push:
+    branches:
+      - migration/base44-source
+  pull_request:
+    branches:
+      - main
+      - migration/base44-source
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Installer les dépendances
+        run: npm install
+      - name: Vérifier le style du code
+        run: npm run lint
+      - name: Construire l'application
+        run: npm run build
