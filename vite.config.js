@@ -1,3 +1,4 @@
+// Vercel adapter validation trigger
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
