@@ -41,3 +41,18 @@ Les vues sont accessibles en lecture à `anon` et `authenticated`. Elles ne donn
 Les deux vues ont été configurées en `security_invoker = true` pour appliquer les permissions et politiques RLS de l'utilisateur qui les consulte. Les accès directs aux tables sources sont limités à une liste de colonnes publiques. Les champs de localisation et l'adresse e-mail ne sont volontairement pas exposés dans cette première version publique ; ils ne pourront être réintroduits qu'au moyen d'une route serveur qui applique explicitement les préférences de confidentialité.
 
 Vérification effectuée : les deux vues existent, utilisent `security_invoker = true`, et l'audit de sécurité Supabase ne signale plus de problème.
+
+
+## Provisionnement des nouveaux comptes Supabase
+
+Une migration SQL a ajouté le provisionnement automatique des nouveaux comptes Auth :
+
+- à la création d'un compte, un rôle `member` est attribué dans `user_roles` ;
+- un profil est créé avec un identifiant public (slug) non prévisible ;
+- le profil est créé avec le statut `en_attente` tant que l'adresse e-mail n'est pas confirmée ;
+- lors de la confirmation de l'adresse e-mail, le profil passe à `actif` ;
+- un index garantit un seul profil par compte et l'unicité des slugs.
+
+Le rôle est attribué exclusivement par le déclencheur côté base de données ; aucun rôle administrateur n'est accepté depuis les métadonnées envoyées par le navigateur. Contrôle réalisé : les deux déclencheurs sont présents et l'audit de sécurité Supabase ne remonte aucun avertissement.
+
+**Limite actuelle :** cette logique de base de données est prête, mais les écrans d'inscription/connexion de l'application utilisent encore l'authentification Base44. La connexion Supabase doit être raccordée et testée avant toute mise en service.
