@@ -161,3 +161,11 @@ Aucune donnée ni aucun compte utilisateur Base44 n'a été importé. Le site Ba
 - La configuration Netlify a été relue : la commande de build est npm run build, le dossier publié est dist/client, et le plugin TanStack Start pour Netlify est présent dans Vite. Il s'agit d'une configuration prête à être testée, pas d'un site déjà déployé.
 - Le fichier src/lib/ai.server.js conserve un adaptateur vers la passerelle IA Base44. Il n'a pas été supprimé : son absence d'utilisation dans l'ensemble de la branche n'est pas encore établie de façon fiable. Les dépendances TanStack AI ne doivent pas être retirées avant cette vérification.
 - Aucun déploiement, aucune migration de comptes/données et aucune bascule de l'application d'origine n'ont été effectués.
+
+
+### Audit fonctionnel complémentaire — profils publics et statistiques
+- Contrôle des lectures publiques : la vue public_profiles a volontairement été limitée pour ne pas exposer l'e-mail et la localisation. Or les écrans de profil public et la recherche de membres tentent encore de lire contact_email, city et country. Ces informations restent donc indisponibles depuis la vue actuelle ; il faudra adapter l'interface ou créer une lecture serveur qui applique explicitement les préférences de confidentialité. Ne pas réexposer ces colonnes directement.
+- Le composant de profil public parcourt profile.links. Le rendu devra tolérer une valeur absente ou nulle afin qu'un profil sans liens ne provoque pas d'erreur.
+- Le projet Supabase est toujours ACTIVE_HEALTHY. L'audit de sécurité est terminé sans alerte de sécurité ; le linter de performance conserve 43 chevauchements de politiques permissives et 24 index non utilisés. Aucun changement de politique ou suppression d'index n'a été effectué.
+- Les tables métier sont encore vides : aucun compte de test ni contenu réel n'a été créé. Les tests d'inscription, de connexion et des parcours membres nécessitent donc une création de compte contrôlée, puis le provisionnement sécurisé du premier administrateur.
+- Le suivi de visites est appelé par le composant public ; son insertion anonyme dans page_view doit être testée sous rôle anon avant de considérer les statistiques comme fiables.
