@@ -94,3 +94,21 @@ Dans Authentication > Email Templates, le modèle de confirmation doit contenir 
 La connexion Google nécessite de configurer les identifiants OAuth Google dans Supabase et les URL de rappel autorisées. Tant que cela n'est pas fait, l'option Google affichera une erreur de fournisseur non configuré.
 
 **Tests non encore réalisés :** compilation de cette branche après ces modifications, inscription réelle, réception/validation du code, connexion, déconnexion, récupération de mot de passe, OAuth et tests sur téléphone. Aucune donnée ni aucun compte Base44 n'a été importé.
+
+## Migration progressive des données fonctionnelles
+
+Les accès suivants ont été raccordés au client Supabase :
+
+- lecture du profil du membre connecté (RLS propriétaire) ;
+- lecture du paramétrage public du site ;
+- affichage des trois dernières demandes publiques via `public_support_requests` ;
+- affichage des trois dernières missions ouvertes/en cours ;
+- création de missions avec l'identifiant authentifié fourni par Supabase ;
+- création et modification des demandes de soutien avec contrôle du propriétaire par RLS ;
+- modification du profil du membre connecté, sans accès aux profils privés d'autres membres.
+
+Le formulaire de demande utilise provisoirement une URL d'image publique au lieu du téléversement Base44. Le stockage Supabase n'est pas encore configuré. La sélection complète des colonnes de profil est accordée au rôle authentifié, mais les lignes restent filtrées par les politiques RLS du propriétaire et de l'administrateur ; les visiteurs anonymes ne disposent que des colonnes publiques autorisées.
+
+Le workflow GitHub Actions a également été corrigé : il ne doit pas demander de fichier de verrouillage npm absent du dépôt.
+
+Ces adaptations sont partielles. Les listes, détails, tableaux de bord, messages, missions, notifications, administration, journaux et fonctions serveur qui appellent encore Base44 restent à migrer. Les tests d'intégration avec un vrai compte et la compilation complète restent obligatoires avant déploiement.
