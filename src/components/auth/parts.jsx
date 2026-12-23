@@ -18,7 +18,7 @@ export function SubmitButton({ busy, busyLabel, children, ...props }) {
 
 export function GoogleButton({ returnTo, onError }) {
   return <Button type="button" variant="outline" className="mb-6 h-12 w-full text-sm font-medium"
-    onClick={() => signInWithOAuth("google", window.location.origin + returnTo).catch((err) => onError(err.message || "Connexion Google indisponible"))}>
+    onClick={() => signInWithOAuth("google", "https://visibilite.netlify.app" + returnTo).catch((err) => onError(err.message || "Connexion Google indisponible"))}>
     <GoogleIcon className="mr-2 h-5 w-5" />Continuer avec Google
   </Button>;
 }
