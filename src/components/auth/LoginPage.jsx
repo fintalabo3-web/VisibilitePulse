@@ -1,4 +1,4 @@
-import { Lock, LogIn, Mail } from "lucide-react";
+import { Lock, LogIn, Phone } from "lucide-react";
 import { useState } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthError, AuthLink, GoogleButton, OrDivider, SubmitButton } from "@/components/auth/parts";
@@ -9,7 +9,7 @@ import { safeReturnTo } from "@/lib/authReturnTo";
 
 export function LoginPage() {
   const returnTo = safeReturnTo();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export function LoginPage() {
     setError("");
     setBusy(true);
     try {
-      await signInWithPassword(email, password);
+      await signInWithPassword(identifier, password);
       window.location.assign(returnTo);
     } catch (err) {
       setError(err.message || "Connexion impossible. Vérifiez vos identifiants.");
@@ -34,10 +34,10 @@ export function LoginPage() {
       <AuthError>{error}</AuthError>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="login-email">Adresse e-mail</Label>
+          <Label htmlFor="login-identifier">Téléphone ou adresse e-mail</Label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="login-email" type="email" autoComplete="email" autoFocus placeholder="vous@exemple.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 pl-10" required />
+            <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input id="login-identifier" type="text" autoComplete="username" autoFocus placeholder="+226 70 00 00 00 ou vous@exemple.com" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className="h-12 pl-10" required />
           </div>
         </div>
         <div className="space-y-2">
