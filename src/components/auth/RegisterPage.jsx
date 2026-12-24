@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { signUpWithEmail, resendSignupCode } from "@/lib/supabase-auth";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
-const APP_URL = "https://visibilite.netlify.app";
+const APP_URL = "https://visibilite-pulse-32g33ql5q-fintalabo.vercel.app";
 
 export function RegisterPage() {
   const returnTo = safeReturnTo();
