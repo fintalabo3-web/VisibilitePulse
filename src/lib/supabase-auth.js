@@ -1,6 +1,6 @@
 import { requireSupabase } from "@/lib/supabase";
 
-const APP_URL = "https://visibilite-pulse-32g33ql5q-fintalabo.vercel.app";
+const APP_URL = "https://visibilitepulse.vercel.app";
 
 /**
  * Supabase Auth boundary for VisibilitePulse.
