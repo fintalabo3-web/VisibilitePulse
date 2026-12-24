@@ -44,7 +44,7 @@ export async function getCurrentAppUser() {
 
 export async function signInWithPassword(identifier, password) {
   const client = requireSupabase();
-  const value = identifier.trim();
+  const value = identifier.trim().includes("@") ? identifier.trim() : identifier.trim().replace(/[\s().-]/g, "");
   const credentials = value.includes("@") ? { email: value, password } : { phone: value, password };
   const { error } = await client.auth.signInWithPassword(credentials);
   if (error) throw error;
