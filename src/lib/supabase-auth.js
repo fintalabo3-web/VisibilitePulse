@@ -112,6 +112,26 @@ export async function signOut() {
   if (error) throw error;
 }
 
+export async function signUpWithPhone({ phone, password, firstName, lastName, country, city, gender, dateOfBirth, email }) {
+  const client = requireSupabase();
+  const metadata = {
+    first_name: firstName.trim(),
+    last_name: lastName.trim(),
+    full_name: [firstName.trim(), lastName.trim()].filter(Boolean).join(" "),
+    country: country.trim(),
+    city: city.trim(),
+    gender,
+    date_of_birth: dateOfBirth || null,
+  };
+  const { data, error } = await client.auth.signUp({
+    phone: phone.trim(),
+    password,
+    options: { data: metadata },
+  });
+  if (error) throw error;
+  return { user: toAppUser(data.user), requiresPhoneConfirmation: !data.session };
+}
+
 export async function signInWithOAuth(provider, redirectTo) {
   const client = requireSupabase();
   const { data, error } = await client.auth.signInWithOAuth({
