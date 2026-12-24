@@ -9,14 +9,18 @@ const APP_URL = "https://visibilitepulse.vercel.app";
  */
 function toAppUser(user, role = "member") {
   if (!user) return null;
+  const metadata = user.user_metadata ?? {};
   return {
     id: user.id,
     email: user.email ?? "",
-    full_name:
-      user.user_metadata?.full_name ??
-      user.user_metadata?.name ??
-      user.email?.split("@")[0] ??
-      "Membre",
+    phone: user.phone ?? "",
+    full_name: metadata.full_name || [metadata.first_name, metadata.last_name].filter(Boolean).join(" ") || metadata.name || user.email?.split("@")[0] || user.phone || "Membre",
+    first_name: metadata.first_name ?? "",
+    last_name: metadata.last_name ?? "",
+    country: metadata.country ?? "",
+    city: metadata.city ?? "",
+    gender: metadata.gender ?? "",
+    date_of_birth: metadata.date_of_birth ?? "",
     role,
     created_at: user.created_at,
   };
@@ -38,12 +42,11 @@ export async function getCurrentAppUser() {
   return toAppUser(user, roleRow?.role ?? "member");
 }
 
-export async function signInWithPassword(email, password) {
+export async function signInWithPassword(identifier, password) {
   const client = requireSupabase();
-  const { error } = await client.auth.signInWithPassword({
-    email: email.trim(),
-    password,
-  });
+  const value = identifier.trim();
+  const credentials = value.includes("@") ? { email: value, password } : { phone: value, password };
+  const { error } = await client.auth.signInWithPassword(credentials);
   if (error) throw error;
   return getCurrentAppUser();
 }
