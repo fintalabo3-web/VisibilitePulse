@@ -37,9 +37,9 @@ export function RegisterPage() {
     setError("");
     if (password.length < 8) return setError("Le mot de passe doit contenir au moins 8 caractères.");
     if (password !== confirm) return setError("Les mots de passe ne correspondent pas.");
-    const digits = phone.replace(/[\\s().-]/g, "");
+    const digits = phone.replace(/[\s().-]/g, "");
     const internationalPhone = digits.startsWith("+") ? digits : selectedCountry[2] + digits.replace(/^0+/, "");
-    if (!/^\\+[1-9]\\d{7,14}$/.test(internationalPhone)) return setError("Saisissez un numéro valide avec son indicatif international.");
+    if (!/^\+[1-9]\d{7,14}$/.test(internationalPhone)) return setError("Saisissez un numéro valide avec son indicatif international.");
     setBusy(true);
     try {
       const result = await signUpWithPhone({ phone: internationalPhone, password, firstName, lastName, country: selectedCountry[1], city, gender, dateOfBirth });
