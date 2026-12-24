@@ -1,6 +1,6 @@
 import { requireSupabase } from "@/lib/supabase";
 
-const APP_URL = "https://visibilite.netlify.app";
+const APP_URL = "https://visibilite-pulse-32g33ql5q-fintalabo.vercel.app";
 
 /**
  * Supabase Auth boundary for VisibilitePulse.
@@ -113,7 +113,10 @@ export async function signInWithOAuth(provider, redirectTo) {
   const client = requireSupabase();
   const { data, error } = await client.auth.signInWithOAuth({
     provider,
-    options: { redirectTo },
+    options: {
+      redirectTo,
+      queryParams: provider === "google" ? { prompt: "select_account" } : undefined,
+    },
   });
   if (error) throw error;
   return data;
