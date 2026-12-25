@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { BadgeCheck, Globe2, MapPin, MessageCircle } from "lucide-react";
+import { BadgeCheck, Globe2, MapPin, MessageCircle, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,16 @@ function MemberProfilePage() {
     queryKey: ["public-profile", slug],
     queryFn: () => load({ data: { slug } }),
   });
+
+
+  const shareProfile = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: profile.display_name + " — VisibilitéPulse", text: "Découvrez mon profil sur VisibilitéPulse.", url });
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); toast.success("Lien du profil copié. Vous pouvez le partager."); }
+      else window.prompt("Copiez le lien de votre profil :", url);
+    } catch (error) { if (error?.name !== "AbortError") toast.error("Impossible de partager le profil."); }
+  };
 
   const contact = async () => {
     if (!isAuthenticated) return navigateToLogin();
@@ -103,6 +113,7 @@ function MemberProfilePage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" onClick={shareProfile} className="rounded-full"><Share2 className="mr-1.5 h-4 w-4" /> Partager mon profil</Button>
               {!isMe && profile.accept_messages && (
                 <Button onClick={contact} disabled={opening} className="rounded-full">
                   <MessageCircle className="mr-1.5 h-4 w-4" /> {opening ? "Ouverture…" : "Écrire un message"}
