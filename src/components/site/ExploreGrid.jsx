@@ -47,7 +47,15 @@ export default function ExploreGrid({ onSelect, activeKey, className }) {
         }
 
         return (
-          <Link key={tile.key} to="/explorer" className={base}>
+          <Link
+            key={tile.key}
+            to="/explorer"
+            search={{
+              category: tile.category || (tile.platform ? "reseaux_sociaux" : undefined),
+              platform: tile.platform,
+            }}
+            className={base}
+          >
             {inner}
           </Link>
         );
