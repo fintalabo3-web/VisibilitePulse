@@ -23,6 +23,7 @@ export default function ProfileForm({ profile, user }) {
   const [form, setForm] = useState(() => ({ ...DEFAULTS, ...(profile || {}), links: profile?.links || [] }));
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
   const field = (key) => (event) => set(key, event.target.value);
 
@@ -53,6 +54,27 @@ export default function ProfileForm({ profile, user }) {
     } finally {
       setUploadingAvatar(false);
     }
+  };
+
+
+  const uploadCover = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return toast.error("Format accepté : JPG, PNG ou WebP.");
+    if (file.size > 5 * 1024 * 1024) return toast.error("La couverture ne doit pas dépasser 5 Mo.");
+    if (!supabase || !user?.id) return toast.error("Reconnectez-vous pour envoyer une image.");
+    setUploadingCover(true);
+    try {
+      const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+      const path = user.id + "/cover-" + Date.now() + "." + extension;
+      const { error } = await supabase.storage.from("profile-images").upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+      if (error) throw error;
+      const { data } = supabase.storage.from("profile-images").getPublicUrl(path);
+      set("cover_url", data.publicUrl);
+      toast.success("Couverture envoyée. Enregistrez votre profil pour la publier.");
+    } catch (error) { toast.error(error.message || "Envoi de la couverture impossible."); }
+    finally { setUploadingCover(false); }
   };
 
   const save = async (event) => {
@@ -102,7 +124,7 @@ export default function ProfileForm({ profile, user }) {
       </div>
       <div className="card-soft p-6">
         <h2 className="font-display text-xl font-normal">Images</h2>
-        <p className="mt-1 text-xs text-muted-foreground">Photo de profil : JPG, PNG ou WebP, 5 Mo maximum. La photo devient publique sur votre profil après enregistrement.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Photos JPG, PNG ou WebP, 5 Mo maximum. Les images deviennent publiques après enregistrement.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="avatar_file">Photo de profil</Label>
@@ -110,7 +132,7 @@ export default function ProfileForm({ profile, user }) {
             <Input id="avatar_file" type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={uploadingAvatar} className="mt-1.5" />
             {uploadingAvatar && <p className="mt-1 text-xs text-muted-foreground">Envoi de la photo…</p>}
           </div>
-          <div><Label htmlFor="cover_url">URL de l'image de couverture</Label><Input id="cover_url" type="url" value={form.cover_url} onChange={field("cover_url")} className="mt-1.5" placeholder="https://..." /></div>
+          <div><Label htmlFor="cover_file">Photo de couverture</Label>{form.cover_url && <img src={form.cover_url} alt="Aperçu de la couverture" className="mt-2 h-20 w-full rounded-xl object-cover" />}<Input id="cover_file" type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadCover} disabled={uploadingCover} className="mt-1.5" />{uploadingCover && <p className="mt-1 text-xs text-muted-foreground">Envoi de la couverture…</p>}</div>
         </div>
       </div>
       <div className="card-soft p-6">
