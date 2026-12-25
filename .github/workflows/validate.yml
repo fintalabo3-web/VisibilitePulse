@@ -1,0 +1,57 @@
+name: Validation du code
+
+on:
+  push:
+    branches:
+      - migration/base44-source
+  pull_request:
+    branches:
+      - main
+      - migration/base44-source
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer les dépendances
+        run: |
+          npm install
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts
+          fi
+      - name: Vérifier l'installation reproductible
+        run: npm ci
+      - name: Appliquer les correctifs de sécurité non majeurs
+        continue-on-error: true
+        run: npm audit fix
+      - name: Revalider l'installation après correctifs
+        run: npm ci
+      - name: Enregistrer le lockfile sur la branche de migration
+        if: github.event_name == 'push' && github.ref == 'refs/heads/migration/base44-source'
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "Update dependency lockfile with compatible security fixes"
+            git push origin HEAD:migration/base44-source
+          fi
+      - name: Rapport complet des vulnérabilités
+        if: always()
+        continue-on-error: true
+        run: |
+          npm audit --json > npm-audit-report.json || true
+          node -e "const a=require('./npm-audit-report.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, advisories:Object.values(a.vulnerabilities||{}).map(v=>({name:v.name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:x.name)}))},null,2))"
+      - name: Vérifier le style du code
+        run: npm run lint
+      - name: Construire l'application
+        run: npm run build

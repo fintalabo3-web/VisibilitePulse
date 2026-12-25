@@ -1,0 +1,166 @@
+{
+  "name": "Profile",
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string"
+    },
+    "display_name": {
+      "type": "string"
+    },
+    "profile_type": {
+      "type": "string",
+      "enum": [
+        "individuel",
+        "professionnel"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "individuel"
+    },
+    "company_name": {
+      "type": "string"
+    },
+    "contact_email": {
+      "type": "string"
+    },
+    "headline": {
+      "type": "string"
+    },
+    "bio": {
+      "type": "string"
+    },
+    "about": {
+      "type": "string"
+    },
+    "avatar_url": {
+      "type": "string"
+    },
+    "cover_url": {
+      "type": "string"
+    },
+    "country": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "activity_type": {
+      "type": "string",
+      "enum": [
+        "createur",
+        "entreprise",
+        "association",
+        "developpeur",
+        "particulier",
+        "autre"
+      ],
+      "enumColors": [
+        "purple",
+        "blue",
+        "green",
+        "yellow",
+        "gray",
+        "gray"
+      ]
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "show_location": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_email": {
+      "type": "boolean",
+      "default": false
+    },
+    "accept_messages": {
+      "type": "boolean",
+      "default": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "actif",
+        "suspendu",
+        "suppression_demandee"
+      ],
+      "enumColors": [
+        "green",
+        "red",
+        "yellow"
+      ],
+      "default": "actif"
+    },
+    "verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "trust_points": {
+      "type": "number",
+      "default": 0
+    },
+    "completed_missions": {
+      "type": "number",
+      "default": 0
+    },
+    "given_supports": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "display_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "staff_role": {
+      "type": "string",
+      "enum": [
+        "principal",
+        "moderateur",
+        "missions",
+        "campagnes"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "yellow",
+        "purple"
+      ],
+      "description": "Responsabilit\u00e9 au sein de l'administration"
+    }
+  }
+}
