@@ -1,10 +1,10 @@
-import { Lock, Phone, UserPlus } from "lucide-react";
+import { Lock, Mail, Phone, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthError, AuthLink, GoogleButton, OrDivider, SubmitButton } from "@/components/auth/parts";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signUpWithPhone } from "@/lib/supabase-auth";
+import { signUpWithEmail } from "@/lib/supabase-auth";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 const COUNTRIES = [
@@ -21,6 +21,7 @@ export function RegisterPage() {
   const returnTo = safeReturnTo();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
   const [country, setCountry] = useState("BF");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
@@ -42,9 +43,13 @@ export function RegisterPage() {
     if (!/^\+[1-9]\d{7,14}$/.test(internationalPhone)) return setError("Saisissez un numéro valide avec son indicatif international.");
     setBusy(true);
     try {
-      const result = await signUpWithPhone({ phone: internationalPhone, password, firstName, lastName, country: selectedCountry[1], city, gender, dateOfBirth });
-      if (result.requiresPhoneConfirmation) {
-        setError("La confirmation du téléphone est encore activée dans Supabase. Désactivez-la pour autoriser l’inscription sans SMS.");
+      const result = await signUpWithEmail({
+        email, password, firstName, lastName,
+        country: selectedCountry[1], city, gender, dateOfBirth,
+        phone: internationalPhone,
+      });
+      if (result.requiresEmailConfirmation) {
+        setError("La confirmation des e-mails est encore activée dans Supabase. Désactivez « Confirm email » pour permettre l’accès immédiat sans vérification.");
       } else {
         window.location.assign(returnTo);
       }
@@ -65,6 +70,7 @@ export function RegisterPage() {
           <div className="space-y-2"><Label htmlFor="register-first-name">Prénom</Label><Input id="register-first-name" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="h-12" required /></div>
           <div className="space-y-2"><Label htmlFor="register-last-name">Nom</Label><Input id="register-last-name" autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} className="h-12" required /></div>
         </div>
+        <div className="space-y-2"><Label htmlFor="register-email">Adresse e-mail</Label><div className="relative"><Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><Input id="register-email" type="email" autoComplete="email" placeholder="vous@exemple.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 pl-10" required /></div></div>
         <div className="space-y-2">
           <Label htmlFor="register-country">Pays</Label>
           <select id="register-country" value={country} onChange={(e) => setCountry(e.target.value)} className="h-12 w-full rounded-md border border-input bg-background px-3 text-sm">{COUNTRIES.map(([code, name, dial]) => <option key={code} value={code}>{name} ({dial})</option>)}</select>
@@ -72,7 +78,7 @@ export function RegisterPage() {
         <div className="space-y-2">
           <Label htmlFor="register-phone">Numéro de téléphone</Label>
           <div className="relative"><Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><Input id="register-phone" type="tel" autoComplete="tel" placeholder={selectedCountry[2] + " 70 00 00 00"} value={phone} onChange={(e) => setPhone(e.target.value)} className="h-12 pl-10" required /></div>
-          <p className="text-xs text-muted-foreground">L’indicatif du pays est ajouté automatiquement si nécessaire.</p>
+          <p className="text-xs text-muted-foreground">Le numéro est enregistré dans votre profil. Aucun SMS de vérification ne sera envoyé.</p>
         </div>
         <div className="space-y-2"><Label htmlFor="register-city">Ville</Label><Input id="register-city" autoComplete="address-level2" placeholder="Votre ville" value={city} onChange={(e) => setCity(e.target.value)} className="h-12" required /></div>
         <div className="space-y-2"><Label htmlFor="register-gender">Sexe (facultatif)</Label><select id="register-gender" value={gender} onChange={(e) => setGender(e.target.value)} className="h-12 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Préfère ne pas préciser</option><option value="Homme">Homme</option><option value="Femme">Femme</option><option value="Autre">Autre</option></select></div>
