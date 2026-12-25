@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Plus, Search, SlidersHorizontal } from "lucide-react";
@@ -52,6 +52,14 @@ function ExplorerPage() {
   });
 
   const items = requests.data?.pages.flatMap((page) => page) || [];
+
+  useEffect(() => {
+    if (!requests.isFetched || typeof window === "undefined" || window.location.hash !== "#request-results") return;
+    const timer = window.setTimeout(() => {
+      document.getElementById("request-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [requests.isFetched, category, platform]);
   const hasFilters = Boolean(category || platform || mode || query);
 
   const reset = () => {
@@ -163,7 +171,7 @@ function ExplorerPage() {
         </div>
       </div>
 
-      <div className="mt-8">
+      <div id="request-results" className="mt-8 scroll-mt-24">
         {requests.isLoading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2, 3, 4, 5].map((index) => (
