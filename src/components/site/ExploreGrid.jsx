@@ -54,6 +54,7 @@ export default function ExploreGrid({ onSelect, activeKey, className }) {
               category: tile.category || (tile.platform ? "reseaux_sociaux" : undefined),
               platform: tile.platform,
             }}
+            hash="request-results"
             className={base}
           >
             {inner}
