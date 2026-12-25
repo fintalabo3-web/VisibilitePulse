@@ -14,6 +14,10 @@ import { CATEGORIES, PARTICIPATION_MODES, PLATFORMS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_site/explorer")({
+  validateSearch: (search) => ({
+    category: typeof search.category === "string" ? search.category : undefined,
+    platform: typeof search.platform === "string" ? search.platform : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Explorer les demandes — VisibilitéPulse" },
@@ -24,8 +28,9 @@ export const Route = createFileRoute("/_site/explorer")({
 });
 
 function ExplorerPage() {
-  const [category, setCategory] = useState("");
-  const [platform, setPlatform] = useState("");
+  const searchParams = Route.useSearch();
+  const [category, setCategory] = useState(searchParams.category || "");
+  const [platform, setPlatform] = useState(searchParams.platform || "");
   const [mode, setMode] = useState("");
   const [term, setTerm] = useState("");
   const [query, setQuery] = useState("");
@@ -75,7 +80,7 @@ function ExplorerPage() {
         className="mt-8"
         activeKey={platform || category}
         onSelect={(tile) => {
-          setCategory(tile.category || "");
+          setCategory(tile.category || (tile.platform ? "reseaux_sociaux" : ""));
           setPlatform(tile.platform || "");
           setMode("");
         }}
@@ -83,11 +88,24 @@ function ExplorerPage() {
 
       <div className="mt-6 space-y-4">
         <div className="flex flex-wrap gap-2">
-          <FilterChip active={!category} onClick={() => setCategory("")}>
+          <FilterChip
+            active={!category}
+            onClick={() => {
+              setCategory("");
+              setPlatform("");
+            }}
+          >
             Toutes les catégories
           </FilterChip>
           {CATEGORIES.map((item) => (
-            <FilterChip key={item.value} active={category === item.value} onClick={() => setCategory(item.value)}>
+            <FilterChip
+              key={item.value}
+              active={category === item.value}
+              onClick={() => {
+                setCategory(item.value);
+                setPlatform("");
+              }}
+            >
               {item.fr}
             </FilterChip>
           ))}
