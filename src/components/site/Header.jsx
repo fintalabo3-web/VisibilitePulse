@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { Download, Menu } from "lucide-react";
 import Brand from "./Brand";
 import UserMenu from "./UserMenu";
 import LangSwitch from "./LangSwitch";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const NAV = [
   { to: "/explorer", key: "nav.explore" },
@@ -22,7 +23,28 @@ export default function Header() {
   const { t } = useI18n();
   const { isAuthenticated } = useAuth();
   const [open, setOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installed, setInstalled] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  useEffect(() => {
+    setInstalled(window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true);
+    const beforeInstall = (event) => { event.preventDefault(); setInstallPrompt(event); };
+    const onInstalled = () => { setInstalled(true); setInstallPrompt(null); };
+    window.addEventListener("beforeinstallprompt", beforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => { window.removeEventListener("beforeinstallprompt", beforeInstall); window.removeEventListener("appinstalled", onInstalled); };
+  }, []);
+
+  const installApp = async () => {
+    if (!installPrompt) {
+      toast.info("Pour installer VisibilitéPulse, ouvrez le menu ⋮ de Chrome puis choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».");
+      return;
+    }
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice?.outcome === "accepted") setInstallPrompt(null);
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-xl">
@@ -46,6 +68,7 @@ export default function Header() {
         </div>
 
         <div className="flex items-center gap-2">
+          {!installed && <Button type="button" size="sm" variant="outline" onClick={installApp} className="rounded-full px-2.5 sm:px-3"><Download className="mr-1 h-4 w-4" /><span className="hidden sm:inline">Installer</span><span className="sm:hidden">App</span></Button>}
           <LangSwitch className="hidden sm:inline-flex" />
           <UserMenu />
           <Sheet open={open} onOpenChange={setOpen}>
@@ -56,6 +79,7 @@ export default function Header() {
             </SheetTrigger>
             <SheetContent side="right" className="w-[86%] max-w-sm">
               <SheetTitle className="font-display text-xl font-normal">VisibilitéPulse</SheetTitle>
+              {!installed && <Button type="button" variant="outline" onClick={() => { installApp(); setOpen(false); }} className="mt-5 w-full rounded-full"><Download className="mr-2 h-4 w-4" /> Installer VisibilitéPulse</Button>}
               <div className="mt-6 flex flex-col gap-1">
                 {NAV.map((item) => (
                   <Link
