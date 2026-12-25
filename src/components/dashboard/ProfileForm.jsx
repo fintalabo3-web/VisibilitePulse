@@ -22,8 +22,38 @@ export default function ProfileForm({ profile, user }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(() => ({ ...DEFAULTS, ...(profile || {}), links: profile?.links || [] }));
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
   const field = (key) => (event) => set(key, event.target.value);
+
+  const uploadAvatar = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return toast.error("Format accepté : JPG, PNG ou WebP.");
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      return toast.error("La photo ne doit pas dépasser 5 Mo.");
+    }
+    if (!supabase || !user?.id) return toast.error("Reconnectez-vous pour envoyer une photo.");
+    setUploadingAvatar(true);
+    try {
+      const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+      const path = user.id + "/avatar-" + Date.now() + "." + extension;
+      const { error: uploadError } = await supabase.storage
+        .from("profile-images")
+        .upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+      if (uploadError) throw uploadError;
+      const { data } = supabase.storage.from("profile-images").getPublicUrl(path);
+      set("avatar_url", data.publicUrl);
+      toast.success("Photo envoyée. Enregistrez votre profil pour la publier.");
+    } catch (error) {
+      toast.error(error.message || "Envoi de la photo impossible.");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const save = async (event) => {
     event.preventDefault();
@@ -72,9 +102,14 @@ export default function ProfileForm({ profile, user }) {
       </div>
       <div className="card-soft p-6">
         <h2 className="font-display text-xl font-normal">Images</h2>
-        <p className="mt-1 text-xs text-muted-foreground">En attendant l'activation du stockage Supabase, vous pouvez renseigner des liens d'images publics.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Photo de profil : JPG, PNG ou WebP, 5 Mo maximum. La photo devient publique sur votre profil après enregistrement.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div><Label htmlFor="avatar_url">URL de la photo de profil</Label><Input id="avatar_url" type="url" value={form.avatar_url} onChange={field("avatar_url")} className="mt-1.5" placeholder="https://..." /></div>
+          <div>
+            <Label htmlFor="avatar_file">Photo de profil</Label>
+            {form.avatar_url && <img src={form.avatar_url} alt="Aperçu de la photo de profil" className="mt-2 h-20 w-20 rounded-full object-cover" />}
+            <Input id="avatar_file" type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={uploadingAvatar} className="mt-1.5" />
+            {uploadingAvatar && <p className="mt-1 text-xs text-muted-foreground">Envoi de la photo…</p>}
+          </div>
           <div><Label htmlFor="cover_url">URL de l'image de couverture</Label><Input id="cover_url" type="url" value={form.cover_url} onChange={field("cover_url")} className="mt-1.5" placeholder="https://..." /></div>
         </div>
       </div>
