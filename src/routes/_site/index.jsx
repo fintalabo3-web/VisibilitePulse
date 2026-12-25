@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Hero from "@/components/home/Hero";
+import Benefits from "@/components/home/Benefits";
 import Categories from "@/components/home/Categories";
 import RequestsPreview from "@/components/home/RequestsPreview";
 import MissionsPreview from "@/components/home/MissionsPreview";
@@ -40,6 +41,7 @@ function HomePage() {
   return (
     <>
       <Hero />
+      <Benefits />
       <Categories />
       <RequestsPreview />
       <MissionsPreview />
