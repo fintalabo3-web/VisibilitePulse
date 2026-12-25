@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "VisibilitéPulse",
+  "short_name": "VisibilitéPulse",
+  "description": "La plateforme d'entraide pour développer la visibilité de vos projets numériques.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
